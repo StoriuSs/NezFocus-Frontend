@@ -153,7 +153,8 @@ test('a plain server from ＋ joins the end of the rail, opened at chung', async
     const names = await rail(page)
         .getByRole('link')
         .evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))
-    expect(names).toEqual(['Ôn thi Giải tích 2', 'Nhóm chơi'])
+    // 💬 heads the rail since M6 (09 S-DM-01), above the servers in their order.
+    expect(names).toEqual(['Direct messages', 'Ôn thi Giải tích 2', 'Nhóm chơi'])
 
     // A room opens its preview page; joining waits for the press (REQ-VC-01, M4).
     await page.getByRole('link', { name: 'Phòng thoại chung' }).click()
