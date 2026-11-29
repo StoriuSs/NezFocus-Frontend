@@ -107,6 +107,22 @@ describe("A DM's chat (S-DM-03, D-249)", () => {
         await expectNoA11yViolations(container)
     })
 
+    it('paints my own avatar on my messages primary, theirs on surface-3 (C-03, L9-fc-a)', async () => {
+        messagesApi.fetchMessages.mockResolvedValue(
+            page([
+                message('m1', KHANH, 'Chào An'),
+                message('m2', AN, 'Chào Khánh', { createdAt: '2026-10-18T09:00:00.000Z' })
+            ])
+        )
+        renderDm({ intro: <h2>Khối đầu của Khánh</h2> })
+
+        const log = await screen.findByRole('log', { name: 'Tin nhắn với Khánh' })
+        const mine = (await within(log).findByText('Chào Khánh')).closest('article')!
+        const theirs = within(log).getByText('Chào An').closest('article')!
+        expect(within(mine).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(theirs).getByText('K')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
+
     it("hides the blocked person's messages and the system ones about them, with the strip in the composer's place", async () => {
         messagesApi.fetchMessages.mockResolvedValue(
             page([

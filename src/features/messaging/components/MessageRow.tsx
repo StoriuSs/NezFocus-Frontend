@@ -124,10 +124,17 @@ export const MessageRow = memo(function MessageRow({
     )
     // Their name and avatar open their profile (S-CHAT-05, D-253); the name is the keyboard's way in.
     const profile = author && { userId: author.id, serverId: handlers.serverId, name, avatarUrl: author.avatarUrl }
+    // One's own on `primary` (C-03).
+    const mine = author !== null && author !== undefined && author.id === handlers.me
     const avatar = (
         <Avatar className='size-10'>
             <AvatarImage src={author?.avatarUrl ?? undefined} alt='' className='object-cover' />
-            <AvatarFallback className='bg-surface-3 text-body-sm font-semibold text-text-primary'>
+            <AvatarFallback
+                className={cn(
+                    'text-body-sm font-semibold',
+                    mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                )}
+            >
                 <AvatarInitial name={author?.displayName ?? author?.username} />
             </AvatarFallback>
         </Avatar>
