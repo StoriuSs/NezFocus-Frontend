@@ -131,6 +131,14 @@
 // the seats open the profile popover, so the chunk of its button and port,
 // 660 B, comes with the room's page, and the seats' arrow keys; about 100 B
 // kept for CI's own measure).
+// M6 L9b (29/11/2026, D-255 6): Initial JS raised to 247.60 kB (247.49 kB:
+// the content area's edges the call's floating tile reads, in the toast area
+// store and the page frame, and the tile's slot in the AppShell; the tile
+// itself is lazy); Social CSS raised to 461 B (458 B: the `scrim` of the
+// tiles' name strip and corner buttons); Voice JS raised to 218.00 kB
+// (217.85 kB here: Rollup splits the mic shortcut into a chunk of its own,
+// now that the call's tiles share LiveKit's React parts with the room's
+// page; about 100 B kept for CI's own measure).
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -236,13 +244,13 @@ for (const [name, paths] of [
 }
 
 export default [
-    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '247.40 kB' },
+    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '247.60 kB' },
     { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.98 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
-    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '217.90 kB' },
+    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.00 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
-    { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '440 B' }
+    { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' }
 ]
