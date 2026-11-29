@@ -139,6 +139,11 @@
 // (217.85 kB here: Rollup splits the mic shortcut into a chunk of its own,
 // now that the call's tiles share LiveKit's React parts with the room's
 // page; about 100 B kept for CI's own measure).
+// M6 L9c1 (29/11/2026, D-255 7): Voice JS raised to 218.35 kB (218.16 kB
+// here: the preview page and the Toast's "Vào lại" ask through the
+// `ActiveCall` port before joining while in a call, with the question's
+// store; one's minutes in a session and the next Host in the study index
+// chunk the shell shares; about 100 B kept for CI).
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -250,7 +255,7 @@ export default [
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
-    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.00 kB' },
+    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.35 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
     { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' }
 ]
