@@ -144,6 +144,10 @@
 // `ActiveCall` port before joining while in a call, with the question's
 // store; one's minutes in a session and the next Host in the study index
 // chunk the shell shares; about 100 B kept for CI).
+// M6 L9c2 (29/11/2026, D-255 7f): Voice JS raised to 218.98 kB (218.79 kB
+// here: the help to turn the mic or camera back on, shared by the room and a
+// 1-1 call, now a chunk of its own; LiveKit's link telling when the others
+// lose it; reading the browser's mic permission; about 100 B kept for CI).
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -255,7 +259,7 @@ export default [
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
-    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.35 kB' },
+    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.98 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
     { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' }
 ]
