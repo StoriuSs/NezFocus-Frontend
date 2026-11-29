@@ -25,11 +25,14 @@ export function Seat({
     person,
     serverId,
     focus,
+    mine = false,
     as: Tag = 'li'
 }: {
     person: RoomPerson
     serverId: string
     focus: SeatFocus
+    /** Oneself: the avatar on `primary` (C-03). */
+    mine?: boolean
     as?: 'li' | 'div'
 }) {
     const { t } = useTranslation('voice')
@@ -51,7 +54,7 @@ export function Seat({
                     onKeyDown={focus.onKeyDown(person.user.id)}
                     className='relative flex size-14 items-center justify-center rounded-full'
                 >
-                    <PersonAvatar person={person.user} className='size-12 text-body' />
+                    <PersonAvatar person={person.user} className='size-12 text-body' mine={mine} />
                     {person.modMuted || person.micOn ? (
                         <Indicator className='bottom-0 right-0'>{person.modMuted ? <MicOff /> : <Mic />}</Indicator>
                     ) : null}

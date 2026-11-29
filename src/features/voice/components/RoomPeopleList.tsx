@@ -57,7 +57,7 @@ export default function RoomPeopleList({
                             side='left'
                             className='flex w-full items-center gap-3 rounded-button px-2 py-1.5'
                         >
-                            <PersonAvatar person={person.user} className='size-8 shrink-0 text-label' />
+                            <PersonAvatar person={person.user} className='size-8 shrink-0 text-label' mine={mine} />
                             <span className='flex min-w-0 flex-1 flex-col' aria-hidden='true'>
                                 <span className='truncate text-body-sm font-medium text-text-primary'>{name}</span>
                                 {person.user.id === hostId ? (

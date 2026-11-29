@@ -99,7 +99,7 @@ export function ProfileCard({ userId, serverId, name, avatarUrl, close, handOff 
 
     return (
         <>
-            <Head person={person} name={shownName} presence={presence} />
+            <Head person={person} name={shownName} presence={presence} mine={userId === me} />
             {reading ? (
                 <div className='flex flex-col gap-2' aria-hidden='true'>
                     <Skeleton className='h-4 w-full' />
@@ -135,7 +135,18 @@ export function ProfileCard({ userId, serverId, name, avatarUrl, close, handOff 
 }
 
 /** Avatar 56 with its dot (C-03 L), the name and the username. */
-function Head({ person, name, presence }: { person: SocialPerson; name: string; presence: PersonProfile['presence'] }) {
+function Head({
+    person,
+    name,
+    presence,
+    mine
+}: {
+    person: SocialPerson
+    name: string
+    presence: PersonProfile['presence']
+    /** Oneself: the avatar on `primary` (C-03). */
+    mine: boolean
+}) {
     return (
         <div className='flex min-w-0 items-center gap-3'>
             <PersonAvatar
@@ -147,6 +158,7 @@ function Head({ person, name, presence }: { person: SocialPerson; name: string; 
                 dot={14}
                 cutout='ring-surface-1'
                 dotClassName='bottom-0 right-0'
+                mine={mine}
             />
             <div className='flex min-w-0 flex-col gap-0.5'>
                 <h2 className='break-words text-headline font-semibold text-text-primary'>{name}</h2>

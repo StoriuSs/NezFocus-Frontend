@@ -41,11 +41,18 @@ export function MemberIdentity({
 }) {
     const { t } = useTranslation('servers')
     const name = useMemberName()(member)
+    // One's own on `primary` (C-03).
+    const mine = useAuthStore((state) => state.user?.id) === member.userId
     return (
         <span className='flex min-w-0 flex-1 items-center gap-3'>
             <Avatar className='size-8'>
                 <AvatarImage src={member.avatarUrl ?? undefined} alt='' className='object-cover' />
-                <AvatarFallback className='bg-surface-3 text-label font-semibold text-text-primary'>
+                <AvatarFallback
+                    className={cn(
+                        'text-label font-semibold',
+                        mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                    )}
+                >
                     <AvatarInitial name={member.displayName ?? member.username} />
                 </AvatarFallback>
             </Avatar>

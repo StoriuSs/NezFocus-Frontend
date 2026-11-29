@@ -228,6 +228,7 @@ export function Preview({
                                         displayName: me.displayName ?? null
                                     }}
                                     className='size-14 text-headline'
+                                    mine
                                 />
                             </span>
                         )}

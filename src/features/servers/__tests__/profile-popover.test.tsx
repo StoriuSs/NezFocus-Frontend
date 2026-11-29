@@ -248,6 +248,18 @@ describe('The profile popover (02 S-CHAT-05, D-252, D-253)', () => {
         expect(within(popover).queryByText(/Studying solo/)).not.toBeInTheDocument()
     })
 
+    it('paints my own avatar primary on my popover (C-03, L10b)', async () => {
+        const { popover } = await openProfile('ot', { me: 'phong' })
+        await within(popover).findByRole('link', { name: 'Edit profile' })
+        expect(within(popover).getByText('P')).toHaveClass('bg-primary', 'text-on-primary')
+    })
+
+    it('paints someone else’s avatar on surface-3 (C-03, L10b)', async () => {
+        const { popover } = await openProfile('ot')
+        await within(popover).findByText('Member since 10/05/2026')
+        expect(within(popover).getByText('P')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
+
     it('a deleted account: its avatar and "Deleted account", nothing else', async () => {
         socialApi.fetchPersonProfile.mockRejectedValue(notFound())
         const { popover } = await openProfile(null)

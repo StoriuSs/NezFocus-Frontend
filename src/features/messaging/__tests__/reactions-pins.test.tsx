@@ -534,6 +534,17 @@ describe('The pins panel (S-CHAT-02)', () => {
         expect(onOpen).toHaveBeenCalledWith('p1')
     })
 
+    it('paints my own avatar on my pin primary, others on surface-3 (C-03, L10b)', async () => {
+        pinsApi.fetchPins.mockResolvedValue([pin('p3', AN, 'Lịch ôn thi cuối kỳ'), ...PINS])
+        renderPanel(false)
+        const mine = await screen.findByRole('button', { name: /Lịch ôn thi cuối kỳ/ })
+        expect(within(mine).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(screen.getByRole('button', { name: /Đề cương/ })).getByText('T')).toHaveClass(
+            'bg-surface-3',
+            'text-text-primary'
+        )
+    })
+
     it('says when nothing is pinned', async () => {
         pinsApi.fetchPins.mockResolvedValue([])
         renderPanel(true)

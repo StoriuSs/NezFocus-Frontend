@@ -119,6 +119,13 @@ describe("A server's people open their profile in it (D-253, L8b2)", () => {
         expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     })
 
+    it('paints my own avatar under a room primary, others on surface-3 (C-03, L10b)', () => {
+        renderWith(<RoomPeople room={room} to='/channels/ot/phong' />)
+        const [an, tuan] = screen.getAllByRole('listitem')
+        expect(within(an!).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(tuan!).getByText('T')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
+
     it('a member of Settings › Members (04 S-SET-03): their avatar and name open it', async () => {
         rolesApi.fetchMembers.mockResolvedValue({
             items: [member('an', 'An'), member('binh', 'Bình')],

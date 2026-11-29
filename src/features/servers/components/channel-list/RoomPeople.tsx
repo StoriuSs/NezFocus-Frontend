@@ -65,7 +65,10 @@ export function RoomPeople({ room, to }: { room: VoiceRoom; to: string }) {
 function PersonRow({ room, person }: { room: VoiceRoom; person: RoomPerson }) {
     const { t } = useTranslation()
     const { user, micOn, cameraOn, screenSharing, modMuted } = person
-    const actions = roomActionsOn(room, person, useProfile().data?.id)
+    const me = useProfile().data?.id
+    const actions = roomActionsOn(room, person, me)
+    // One's own on `primary` (C-03).
+    const mine = user.id === me
     const menu = useRoomMenu(actions.length > 0)
     const name = personName(user) ?? t('shell.voice.deletedAccount')
     const states = [
@@ -91,7 +94,12 @@ function PersonRow({ room, person }: { room: VoiceRoom; person: RoomPerson }) {
             >
                 <Avatar className='size-5'>
                     <AvatarImage src={user.avatarUrl ?? undefined} alt='' className='object-cover' />
-                    <AvatarFallback className='bg-surface-3 text-micro font-semibold text-text-primary'>
+                    <AvatarFallback
+                        className={cn(
+                            'text-micro font-semibold',
+                            mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                        )}
+                    >
                         <AvatarInitial name={user.displayName ?? user.username} />
                     </AvatarFallback>
                 </Avatar>

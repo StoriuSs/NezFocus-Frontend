@@ -210,6 +210,19 @@ describe("a voice room's preview page (S-ROOM-01 voice-preview)", () => {
         await expectNoA11yViolations()
     })
 
+    it('paints my own avatar primary on my tile, the seats of others on surface-3 (C-03, L10b)', () => {
+        show(room())
+        const seats = screen.getByRole('list', { name: 'People in the room' })
+        expect(within(within(seats).getByRole('img', { name: 'Tuấn, mic on' })).getByText('T')).toHaveClass(
+            'bg-surface-3',
+            'text-text-primary'
+        )
+        expect(within(screen.getByText('You').parentElement!).getByText('A')).toHaveClass(
+            'bg-primary',
+            'text-on-primary'
+        )
+    })
+
     it('marks a seat muted by a moderator, whatever their own mic says (C-20: mod-muted first)', async () => {
         show(room({ people: [person('nam', 'Nam', { modMuted: true, micOn: true })] }))
         const seats = screen.getByRole('list', { name: 'People in the room' })
@@ -658,6 +671,39 @@ describe('the room once joined (S-ROOM-06 voice)', () => {
         ).toEqual(['You, mic off', 'Tuấn, mic on, speaking', 'Lan, mic off'])
         expect(grid.style.gridTemplateColumns).toBe('repeat(2, minmax(0, 480px))')
         await expectNoA11yViolations()
+    })
+
+    it('paints my own tile’s avatar primary, others’ on surface-3 (C-03, L10b)', async () => {
+        await joined()
+        const grid = screen.getByRole('list', { name: 'People in the room' })
+        expect(within(within(grid).getByRole('button', { name: 'You, mic off' })).getByText('A')).toHaveClass(
+            'bg-primary',
+            'text-on-primary'
+        )
+        expect(within(within(grid).getByRole('button', { name: /^Tuấn/ })).getByText('T')).toHaveClass(
+            'bg-surface-3',
+            'text-text-primary'
+        )
+    })
+
+    it('paints my own seat on a study room’s ring primary, others’ on surface-3 (C-03, L10b)', async () => {
+        await joinRoom({ serverId: 'ot', channelId: 'quiet', name: 'Phòng học im lặng' })
+        live.participants = [
+            { identity: AN, name: 'An', isMicrophoneEnabled: false },
+            { identity: 'nam', name: 'Nam', isMicrophoneEnabled: false }
+        ]
+        show(
+            room({ channelId: 'quiet', name: 'Phòng học im lặng', isStudyRoom: true, people: [person(AN, 'An'), NAM] })
+        )
+        const ring = await screen.findByRole('group', { name: '2 people in the room' }, { timeout: 5000 })
+        expect(within(within(ring).getByRole('img', { name: 'An' })).getByText('A')).toHaveClass(
+            'bg-primary',
+            'text-on-primary'
+        )
+        expect(within(within(ring).getByRole('img', { name: 'Nam' })).getByText('N')).toHaveClass(
+            'bg-surface-3',
+            'text-text-primary'
+        )
     })
 
     it('leaves without asking, then offers to join again (C-21, 07 P4)', async () => {

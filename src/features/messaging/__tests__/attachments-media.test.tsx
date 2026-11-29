@@ -212,6 +212,25 @@ describe('Files in messages: viewer, players (S-CHAT-04, C-10, C-42)', () => {
         expect(second).toHaveFocus()
     })
 
+    it('paints my own avatar primary in the viewer of my image (C-03, L10b)', async () => {
+        const user = userEvent.setup()
+        renderChat([message('m1', THREE)])
+        await user.click((await screen.findByAltText('Ảnh cau4-2.jpg')).closest('button')!)
+
+        const viewer = await screen.findByRole('dialog', { name: 'Ảnh cau4-2.jpg của An' })
+        expect(within(viewer).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+    })
+
+    it('paints someone else’s avatar on surface-3 in the viewer of their image (C-03, L10b)', async () => {
+        const user = userEvent.setup()
+        const khanh = { id: 'khanh', username: 'khanh.le', displayName: 'Khánh', avatarUrl: null }
+        renderChat([{ ...message('m1', [image('k1', 'bai-giai.jpg')]), author: khanh }])
+        await user.click((await screen.findByAltText('Ảnh bai-giai.jpg')).closest('button')!)
+
+        const viewer = await screen.findByRole('dialog', { name: 'Ảnh bai-giai.jpg của Khánh' })
+        expect(within(viewer).getByText('K')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
+
     it('downloads and opens in a new tab from the viewer, with new links each time', async () => {
         const user = userEvent.setup()
         attachmentsApi.fetchAttachmentLinks.mockResolvedValue({

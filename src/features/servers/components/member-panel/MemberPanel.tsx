@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { PresenceDot } from '@/components/ui/presence-dot'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActivityLine, activityShown, useBlockedIds } from '@/features/social'
-import { ProfileTrigger } from '@/features/users'
+import { ProfileTrigger, useProfile } from '@/features/users'
 import { cn } from '@/lib/utils'
 import { useMemberPanel } from '../../api/useMemberPanel'
 import { useWhenSeen } from '../../hooks/useWhenSeen'
@@ -119,6 +119,7 @@ function Group({
     children?: ReactNode
 }) {
     const id = useId()
+    const me = useProfile().data?.id
     return (
         <section aria-labelledby={id}>
             <h3 id={id} className='px-2 pb-1 text-label font-semibold uppercase text-text-tertiary'>
@@ -132,6 +133,7 @@ function Group({
                         member={member}
                         offline={offline}
                         blocked={blocked.has(member.userId)}
+                        mine={member.userId === me}
                     />
                 ))}
             </ul>
@@ -149,12 +151,15 @@ function MemberRow({
     serverId,
     member,
     offline,
-    blocked
+    blocked,
+    mine
 }: {
     serverId: string
     member: ServerMember
     offline: boolean
     blocked: boolean
+    /** Oneself: the avatar on `primary` (C-03). */
+    mine: boolean
 }) {
     const { t } = useTranslation()
     const name = useMemberName()(member)
@@ -172,7 +177,12 @@ function MemberRow({
                 <span className='relative shrink-0'>
                     <Avatar className='size-8'>
                         <AvatarImage src={member.avatarUrl ?? undefined} alt='' className='object-cover' />
-                        <AvatarFallback className='bg-surface-3 text-label font-semibold text-text-primary'>
+                        <AvatarFallback
+                            className={cn(
+                                'text-label font-semibold',
+                                mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                            )}
+                        >
                             <AvatarInitial name={member.displayName ?? member.username} />
                         </AvatarFallback>
                     </Avatar>

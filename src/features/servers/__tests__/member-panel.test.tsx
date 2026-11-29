@@ -15,7 +15,7 @@ vi.mock('../api/roles.api', () => ({ fetchMembers }))
 const { emitRealtimeEvent } = await import('@/features/realtime/lib/realtime-events')
 const { MemberPanel } = await import('../components/member-panel/MemberPanel')
 const { connectRoomLookup, relationshipsQuery } = await import('@/features/social')
-const { connectProfilePopover } = await import('@/features/users')
+const { connectProfilePopover, userKeys } = await import('@/features/users')
 
 // Where people are, as the servers feature would answer (D-252): set by a test, nobody by default.
 const rooms = new Map<string, SeenRoom>()
@@ -62,6 +62,8 @@ function renderPanel(relationships: unknown[] = []) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     // My relationships read: nobody blocked.
     client.setQueryData(relationshipsQuery.queryKey, relationships as never)
+    // I am An.
+    client.setQueryData(userKeys.profile(), { id: 'an', username: 'an.tran', displayName: 'An', avatarUrl: null })
     return render(
         <QueryClientProvider client={client}>
             <TooltipProvider>
@@ -97,6 +99,17 @@ describe('The Members panel (S-SHELL-01, C-13, D-175)', () => {
         fetchMembers.mockImplementation(async (_serverId, query) =>
             query.presence === 'online' ? page(online, online.length) : page(offline, offline.length)
         )
+    })
+
+    it('paints my own avatar primary, others on surface-3 (C-03, L10b)', async () => {
+        renderPanel()
+        const on = await screen.findByRole('region', { name: 'Online — 3' })
+        const row = (name: string) =>
+            within(on)
+                .getAllByRole('listitem')
+                .find((one) => said(one).startsWith(`${name} `))!
+        expect(within(row('An')).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(row('Bình')).getByText('B')).toHaveClass('bg-surface-3', 'text-text-primary')
     })
 
     it('lists those online then those offline, each by name, with their counts and dots', async () => {

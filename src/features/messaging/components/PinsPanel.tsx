@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { EmptyState } from '@/components/ui/empty-state'
 import { IconButton } from '@/components/ui/icon-button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { settingsCache } from '@/features/users'
+import { settingsCache, useProfile } from '@/features/users'
 import { useMinuteClock } from '@/hooks/useMinuteClock'
 import { cn } from '@/lib/utils'
 import { usePinMessage } from '../api/usePinMessage'
@@ -158,6 +158,9 @@ function PinCard({
     const { t } = useTranslation('messaging')
     const [menuOpen, setMenuOpen] = useState(false)
     const name = pin.author?.displayName ?? pin.author?.username ?? t('message.deletedAccount')
+    // One's own on `primary` (C-03).
+    const me = useProfile().data?.id
+    const mine = pin.author !== null && pin.author !== undefined && pin.author.id === me
     const words = useMentionWords()
     const names = { users: pin.mentionUsers, roles: pin.mentionRoles, channel }
     const content = plainMessage(pin.content, names, words)
@@ -177,7 +180,12 @@ function PinCard({
             >
                 <Avatar className='size-6 shrink-0'>
                     <AvatarImage src={pin.author?.avatarUrl ?? undefined} alt='' className='object-cover' />
-                    <AvatarFallback className='bg-surface-3 text-micro font-semibold text-text-primary'>
+                    <AvatarFallback
+                        className={cn(
+                            'text-micro font-semibold',
+                            mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                        )}
+                    >
                         <AvatarInitial name={pin.author?.displayName ?? pin.author?.username} />
                     </AvatarFallback>
                 </Avatar>

@@ -56,7 +56,11 @@ export function TileFace({ person, self, micOn, speaking, picture, sharing, smal
         <>
             {picture ?? (
                 <span className='flex min-h-0 flex-1 items-center justify-center'>
-                    <PersonAvatar person={person} className={small ? 'size-8 text-label' : 'size-14 text-headline'} />
+                    <PersonAvatar
+                        person={person}
+                        className={small ? 'size-8 text-label' : 'size-14 text-headline'}
+                        mine={self}
+                    />
                 </span>
             )}
             <span

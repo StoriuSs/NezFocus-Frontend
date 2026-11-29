@@ -49,4 +49,20 @@ describe("The panel of a room's people opens their profile in the room's server 
         expect(await screen.findByText('profile of An (an) in ot, left')).toBeInTheDocument()
         await expectNoA11yViolations(container)
     })
+
+    it('paints my own row’s avatar primary, others on surface-3 (C-03, L10b)', () => {
+        render(
+            <RoomPeopleList
+                people={[person('an', 'An'), person('nam', 'Nam')]}
+                me='an'
+                hostId='an'
+                order={['an', 'nam']}
+                serverId='ot'
+                friends={null}
+            />
+        )
+        const rows = screen.getAllByRole('listitem')
+        expect(within(rows[0]!).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(rows[1]!).getByText('N')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
 })

@@ -291,7 +291,7 @@ function Stage({
                             id: one.user.id,
                             name: personName(one.user) ?? words('person.deletedAccount')
                         }))}
-                        seats={ringSeats(room.serverId, seatFocus, ordered, byId, onMorePeople)}
+                        seats={ringSeats(room.serverId, me, seatFocus, ordered, byId, onMorePeople)}
                         content={ringView ? null : tilesArea()}
                         self={
                             ringView && ownPicture ? (
@@ -375,6 +375,7 @@ function Stage({
  */
 function ringSeats(
     serverId: string,
+    me: string,
     focus: SeatFocus,
     ordered: RoomPerson[],
     byId: Map<string, Participant>,
@@ -386,7 +387,15 @@ function ringSeats(
         const micOn = participant ? participant.isMicrophoneEnabled : person.micOn
         return {
             id: person.user.id,
-            seat: <Seat as='div' serverId={serverId} focus={focus} person={{ ...person, micOn }} />
+            seat: (
+                <Seat
+                    as='div'
+                    serverId={serverId}
+                    focus={focus}
+                    person={{ ...person, micOn }}
+                    mine={person.user.id === me}
+                />
+            )
         }
     })
     if (more > 0)

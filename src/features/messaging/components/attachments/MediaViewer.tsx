@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
+import { useProfile } from '@/features/users'
 import { useAttachmentLinks, useFreshLinks } from '../../api/useAttachmentLinks'
 import { fileSize } from '../../lib/attachment-rules'
 import { openInNewTab, startDownload } from '../../lib/download'
@@ -59,6 +60,9 @@ export default function MediaViewer({
     const images = pdf ? [] : message.attachments.filter((one) => one.thumbnailUrl !== null)
     const at = images.findIndex((one) => one.id === file.id)
     const author = message.author
+    // One's own on `primary` (C-03); an author deleted is nobody's.
+    const me = useProfile().data?.id
+    const mine = author !== null && author !== undefined && author.id === me
     const name = author?.displayName ?? author?.username ?? t('message.deletedAccount')
     const meta = `· ${timeWithDay(new Date(message.createdAt), now, timeZone, t)} · ${file.filename} · ${fileSize(file.size, i18n.language)}`
     const label = t(pdf ? 'viewer.file' : 'viewer.image', { name: file.filename, author: name })
@@ -97,7 +101,12 @@ export default function MediaViewer({
                     ) : (
                         <Avatar className='size-6'>
                             <AvatarImage src={author?.avatarUrl ?? undefined} alt='' className='object-cover' />
-                            <AvatarFallback className='bg-surface-3 text-label font-semibold text-text-primary'>
+                            <AvatarFallback
+                                className={cn(
+                                    'text-label font-semibold',
+                                    mine ? 'bg-primary text-on-primary' : 'bg-surface-3 text-text-primary'
+                                )}
+                            >
                                 <AvatarInitial name={author?.displayName ?? author?.username} />
                             </AvatarFallback>
                         </Avatar>

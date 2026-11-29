@@ -212,6 +212,12 @@ describe('Members (S-SET-03)', () => {
         await expectNoA11yViolations(container)
     })
 
+    it('paints my own avatar primary in my row, others on surface-3 (C-03, L10b)', async () => {
+        renderPage('/servers/ot/settings/members', binh)
+        expect(within(await rowOf('Bình')).getByText('B')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(await rowOf('An')).getByText('A')).toHaveClass('bg-surface-3', 'text-text-primary')
+    })
+
     it('reads the time zone from the settings in the cache, never asking for them and logging nothing', async () => {
         const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
         try {
