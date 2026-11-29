@@ -202,6 +202,8 @@ test('M5 done when: a session started, joined late, handed over and ended by an 
     await expect(own).toHaveCount(1, { timeout: 15_000 })
     await expect.poll(() => own.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0)
     await an.page.waitForTimeout(3000)
+    // Off until the API has An in the room, from LiveKit's webhook: a start sent sooner was refused (D-256).
+    await expect(start).toBeEnabled({ timeout: 15_000 })
     await start.click()
     await expect(an.page.getByRole('timer')).toHaveAccessibleName(/^Focus, round 1, /, { timeout: 15_000 })
     const startedAt = Date.now()
@@ -332,7 +334,10 @@ test('studying alone: a cycle of ones own, a pause, Keep going, the wait running
     const an = await openAs(browser, people.an.email, otherRoomPath)
     await an.page.getByRole('button', { name: 'Join room' }).click()
     await expect(an.page.getByRole('button', { name: 'Leave room' })).toBeVisible({ timeout: 15_000 })
-    await an.page.getByRole('button', { name: 'Start a 25 minute focus' }).click()
+    const start = an.page.getByRole('button', { name: 'Start a 25 minute focus' })
+    // Pressed at once, before LiveKit's webhook, it was refused (not_in_room): now it waits, off (D-256).
+    await expect(start).toBeEnabled({ timeout: 15_000 })
+    await start.click()
     await expect(an.page.getByRole('timer')).toHaveAccessibleName(/^Focus, round 1, /, { timeout: 15_000 })
 
     await chi.page.goto(otherRoomPath)

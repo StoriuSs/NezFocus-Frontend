@@ -59,10 +59,12 @@ function stage(
         count = 9,
         content = null as ReactNode,
         self = undefined as ReactNode,
-        joinedAt = '2026-11-22T14:05:00.000Z',
+        joinedAt = '2026-11-22T14:05:00.000Z' as string | null,
         rejoined = false
     } = {}
 ) {
+    // Changed with the room: null until the server's list of the room has one (D-256).
+    let listedAt = joinedAt
     const ui = (next: StudyRoomView) => (
         <QueryClientProvider client={client}>
             {/* First, as the app's: a toast said as the stage mounts is heard. */}
@@ -70,7 +72,7 @@ function stage(
             <StudyStage
                 room={next}
                 me={me}
-                joinedAt={joinedAt}
+                joinedAt={listedAt}
                 rejoined={rejoined}
                 people={people(count)}
                 seats={people(count).map((one) => ({ id: one.id, seat: <span>{one.name}</span> }))}
@@ -83,7 +85,13 @@ function stage(
         </QueryClientProvider>
     )
     const result = render(ui(view))
-    return { ...result, change: (next: StudyRoomView) => result.rerender(ui(next)) }
+    return {
+        ...result,
+        change: (next: StudyRoomView, at: string | null = listedAt) => {
+            listedAt = at
+            result.rerender(ui(next))
+        }
+    }
 }
 const toastText = (text: string | RegExp) => screen.findByText(text, { selector: '[data-sonner-toast] *' })
 
@@ -118,6 +126,24 @@ describe('A study room with no session (07 S-ROOM-06 study-room-idle)', () => {
         expect(screen.getByText('8 người đang ở trong phòng cùng bạn')).toBeVisible()
         await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu Tập trung 25 phút' }))
         await waitFor(() => expect(studyApi.startRoomSession).toHaveBeenCalledWith('im-lang', null, expect.any(String)))
+    })
+
+    it('keeps the start off until the server lists one in the room: sent sooner, it is refused (D-256)', async () => {
+        studyApi.startRoomSession.mockResolvedValue(session({ version: 0 }))
+        const { change } = stage(room(null), { joinedAt: null })
+        const start = await screen.findByRole('button', { name: 'Bắt đầu Tập trung 25 phút' })
+        expect(start).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Chu kỳ khác' })).toBeDisabled()
+        // Its own voice_state.updated comes: the list has one now.
+        change(room(null), '2026-11-22T14:47:19.000Z')
+        expect(screen.getByRole('button', { name: 'Chu kỳ khác' })).toBeEnabled()
+        await userEvent.click(screen.getByRole('button', { name: 'Bắt đầu Tập trung 25 phút' }))
+        await waitFor(() => expect(studyApi.startRoomSession).toHaveBeenCalledWith('im-lang', null, expect.any(String)))
+    })
+
+    it('keeps the start off over the grid too, until one is listed (D-256)', async () => {
+        stage(room(null), { joinedAt: null, content: <p>Lưới</p> })
+        expect(await screen.findByRole('button', { name: 'Bắt đầu Tập trung 25 phút' })).toBeDisabled()
     })
 
     it('asks first while one’s Solo runs: starting ends it (08 start-while-solo-confirm, D-103)', async () => {

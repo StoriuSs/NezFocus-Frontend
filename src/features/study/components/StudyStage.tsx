@@ -58,7 +58,9 @@ type Dialog = 'start' | 'change' | 'stop' | null
  * No session: the ring's track and the start, for one who may ("Bắt đầu
  * Tập trung 25 phút" at once with the room's cycle; "Chu kỳ khác", S-ROOM-03);
  * while one's Solo runs, asked first: it would end (08
- * `start-while-solo-confirm`, D-103).
+ * `start-while-solo-confirm`, D-103). Off until the server lists one in the
+ * room (`joinedAt`): LiveKit's word of the join reaches it a moment after
+ * the room opens, and a start sent sooner is refused (D-256).
  * Ended while one was here: the summary in the ring until a new session or
  * one leaves (D-49; never after a reload, D-231), the start under it.
  *
@@ -90,7 +92,7 @@ export default function StudyStage({
 }: {
     room: StudyRoomView
     me: string
-    /** When one joined the room this time: a summary of a session ended before is not one's own. */
+    /** When one joined the room this time: a summary of a session ended before is not one's own. Null until the server lists one in the room: no start yet (D-256). */
     joinedAt: string | null
     /** Joined by one already in the room (a reload, here instead of elsewhere, D-236): counted all along, no word of since when. */
     rejoined?: boolean
@@ -171,9 +173,16 @@ export default function StudyStage({
         else start.mutate(null)
     }
     const canStart = room.isStudyRoom && room.canStart
+    const listed = joinedAt !== null
     const startButton = (size: 'default' | 'sm') =>
         canStart ? (
-            <Button type='button' size={size} onClick={startNow} aria-busy={start.isPending || undefined}>
+            <Button
+                type='button'
+                size={size}
+                onClick={startNow}
+                disabled={!listed}
+                aria-busy={start.isPending || undefined}
+            >
                 {start.isPending ? <Loader2 className='animate-spin' aria-hidden='true' /> : null}
                 {t('ring.start', { count: room.cycle.focus })}
             </Button>
@@ -194,6 +203,7 @@ export default function StudyStage({
         <IdleFace
             focusMinutes={room.cycle.focus}
             canStart={canStart}
+            listed={listed}
             starting={start.isPending}
             onStart={startNow}
             onOtherCycle={() => setDialog('start')}

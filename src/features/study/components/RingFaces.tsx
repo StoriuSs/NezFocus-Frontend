@@ -85,6 +85,7 @@ export function IdleFace({
     title,
     focusMinutes,
     canStart,
+    listed = true,
     refused,
     starting,
     onStart,
@@ -93,6 +94,8 @@ export function IdleFace({
     title?: string
     focusMinutes: number
     canStart: boolean
+    /** Whether the server lists one in the room yet: the start is off until then (D-256). */
+    listed?: boolean
     refused?: string
     starting: boolean
     onStart: () => void
@@ -104,10 +107,10 @@ export function IdleFace({
             <p className='text-headline text-text-primary'>{title ?? t('ring.idle')}</p>
             {canStart ? (
                 <>
-                    <Button type='button' onClick={onStart} aria-busy={starting || undefined}>
+                    <Button type='button' onClick={onStart} disabled={!listed} aria-busy={starting || undefined}>
                         {t('ring.start', { count: focusMinutes })}
                     </Button>
-                    <Button type='button' variant='text' size='sm' onClick={onOtherCycle}>
+                    <Button type='button' variant='text' size='sm' onClick={onOtherCycle} disabled={!listed}>
                         {t('ring.otherCycle')}
                     </Button>
                 </>
