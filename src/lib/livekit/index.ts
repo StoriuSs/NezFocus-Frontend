@@ -1,4 +1,5 @@
 import {
+    ConnectionQuality,
     DisconnectReason,
     MediaDeviceFailure,
     Room,
@@ -55,6 +56,12 @@ export interface LinkEvents {
      * another screen came first, D-101).
      */
     onScreenEnded: (why: ScreenEnd) => void
+    /**
+     * The others met in this link lost theirs (LiveKit's `lost` quality) or
+     * left it (a closed tab, a reload), and back: a 1-1 call's "{Chi} đang
+     * kết nối lại…" (09 DM-EDGE). Nobody met yet is not away.
+     */
+    onOthersAway?: (away: boolean) => void
 }
 
 /** Why a shared screen stopped by itself (`onScreenEnded`). */
@@ -202,6 +209,23 @@ export async function joinRoom(
             events.onScreenEnded('refused')
         }
     })
+    // The others met so far, and whether one of them is away now (`onOthersAway`).
+    const met = new Set<string>()
+    let away = false
+    const othersChanged = () => {
+        const here = [...room.remoteParticipants.values()]
+        for (const one of here) met.add(one.identity)
+        const now =
+            met.size > 0 &&
+            ([...met].some((identity) => !room.remoteParticipants.has(identity)) ||
+                here.some((one) => one.connectionQuality === ConnectionQuality.Lost))
+        if (now === away) return
+        away = now
+        events.onOthersAway?.(now)
+    }
+    room.on(RoomEvent.ParticipantConnected, othersChanged)
+    room.on(RoomEvent.ParticipantDisconnected, othersChanged)
+    room.on(RoomEvent.ConnectionQualityChanged, othersChanged)
     room.on(RoomEvent.Reconnecting, () => events.onReconnecting())
     room.on(RoomEvent.Reconnected, () => events.onReconnected())
     room.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
@@ -244,6 +268,7 @@ export async function joinRoom(
     }
 
     await room.connect(url, token)
+    othersChanged()
     const micState = devices.mic ? await setMic(true) : 'off'
     const cameraState = devices.camera ? await setCamera(true) : 'off'
     return {

@@ -1,12 +1,14 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Info, Phone, PhoneOff, Video } from 'lucide-react'
+import { Info, MicOff, Phone, PhoneOff, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/social'
 import '../../social.css'
-import { RoomControl } from '@/features/voice'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { DeviceHelp, RoomControl } from '@/features/voice'
 import { notifyMutationError } from '@/lib/query-client'
 import { useCallPress } from '../../hooks/useCallPress'
+import { useMicDenied } from '../../hooks/useMicDenied'
 import { useRoomLeaving } from '../../hooks/useRoomLeaving'
 import { declineIncoming } from '../../lib/call-session'
 import { nameOf } from '../../lib/friends-list'
@@ -64,7 +66,10 @@ function useTopNode(): HTMLElement | null {
  * chối (`danger`) · Nghe (`success`), and for a video call Nghe có video.
  * In a room (VC-02, `incoming-in-room`): "Nghe máy sẽ rời {Phòng học im
  * lặng} · {31 phút} đã học được giữ" (its Host: "· {Bình} sẽ điều khiển
- * phiên học"), Nghe named "Rời phòng và nghe" (D-255 7). Clicked over an
+ * phiên học"), Nghe named "Rời phòng và nghe" (D-255 7). The browser
+ * blocking the mic (`mic-blocked`, D-255 7f), known as it shows or from a
+ * refused Nghe: Nghe off (grey, not `success`), "Trình duyệt đang chặn mic nên chưa nghe máy được
+ * · Cách bật lại" (its "Bật lại mic"), Từ chối still there. Clicked over an
  * open dialog, it does not close it (`data-over-dialogs`, D-255 7d). A
  * `region` "Cuộc gọi đến"; `CallWatch` reads it out at once ("Tuấn đang gọi,
  * cuộc gọi thoại").
@@ -75,84 +80,133 @@ function IncomingCard({ call }: { call: Call }) {
     const [busy, setBusy] = useState(false)
     const name = nameOf(call.user) ?? ''
     const leaving = useRoomLeaving()
+    const mic = useMicDenied()
+    const [help, setHelp] = useState(false)
+    const titleId = useId()
+    const take = (video: boolean) => async () => {
+        if ((await answer(call, video)) === 'mic-blocked') mic.refused()
+    }
     const press = (run: () => Promise<void>) => () => {
         if (busy) return
         setBusy(true)
         void run().finally(() => setBusy(false))
     }
     return (
-        <section
-            aria-label={t('call.incoming.region')}
-            data-over-dialogs=''
-            style={CARD}
-            className='flex flex-col items-center rounded-button border bg-surface-1 p-6 shadow-float'
-        >
-            <span className='relative flex items-center justify-center' style={HALO}>
-                <CallHalo width={12} />
-                <PersonAvatar person={call.user} className='shrink-0' style={AVATAR} initialClassName='text-title-2' />
-            </span>
-            <p className='line-clamp-2 w-full break-words text-center text-headline font-semibold text-text-primary'>
-                {name}
-            </p>
-            <p className='text-body-sm text-text-secondary'>
-                {t(call.video ? 'call.incoming.video' : 'call.incoming.voice')}
-            </p>
-            {leaving ? (
-                <p className='flex items-start gap-1.5 text-label text-text-secondary'>
-                    <Info aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
-                    <span>
-                        {[
-                            t('call.incoming.leaves', { room: leaving.room }),
-                            leaving.minutes !== null ? t('call.incoming.kept', { count: leaving.minutes }) : null,
-                            leaving.nextHost !== null ? t('call.incoming.nextHost', { name: leaving.nextHost }) : null,
-                            leaving.nobody ? t('call.incoming.nobody') : null
-                        ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                    </span>
-                </p>
-            ) : null}
-            <div className='flex items-start justify-center' style={BUTTONS}>
-                <Suspense fallback={null}>
-                    <RoomControl
-                        icon={<PhoneOff />}
-                        label={t('call.incoming.decline')}
-                        hint={t('call.incoming.decline')}
-                        className={PRESSED}
-                        style={DANGER}
-                        onClick={press(() => declineIncoming(call).catch(notifyMutationError))}
-                    />
-                    <RoomControl
-                        icon={<Phone />}
-                        label={
-                            leaving ? (
-                                // Two lines (C-49): beside Nghe có video, one would run into its name.
-                                <>
-                                    {t('call.incoming.acceptLeavingTop')}
-                                    <br />
-                                    {t('call.incoming.acceptLeavingBottom')}
-                                </>
-                            ) : (
-                                t('call.incoming.accept')
-                            )
-                        }
-                        hint={t(leaving ? 'call.incoming.acceptLeaving' : 'call.incoming.accept')}
-                        className={PRESSED}
-                        style={SUCCESS}
-                        onClick={press(() => answer(call, false))}
-                    />
-                    {call.video ? (
-                        <RoomControl
-                            icon={<Video />}
-                            label={t('call.incoming.acceptVideo')}
-                            hint={t('call.incoming.acceptVideo')}
-                            className={PRESSED}
-                            style={SUCCESS}
-                            onClick={press(() => answer(call, true))}
+        // "Bật lại mic" under the whole card, not over its buttons (Từ chối stays at hand).
+        <Popover open={help} onOpenChange={setHelp}>
+            <PopoverAnchor asChild>
+                <section
+                    aria-label={t('call.incoming.region')}
+                    data-over-dialogs=''
+                    style={CARD}
+                    className='flex flex-col items-center rounded-button border bg-surface-1 p-6 shadow-float'
+                >
+                    <span className='relative flex items-center justify-center' style={HALO}>
+                        <CallHalo width={12} />
+                        <PersonAvatar
+                            person={call.user}
+                            className='shrink-0'
+                            style={AVATAR}
+                            initialClassName='text-title-2'
                         />
+                    </span>
+                    <p className='line-clamp-2 w-full break-words text-center text-headline font-semibold text-text-primary'>
+                        {name}
+                    </p>
+                    <p className='text-body-sm text-text-secondary'>
+                        {t(call.video ? 'call.incoming.video' : 'call.incoming.voice')}
+                    </p>
+                    {leaving ? (
+                        <p className='flex items-start gap-1.5 text-label text-text-secondary'>
+                            <Info aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
+                            <span>
+                                {[
+                                    t('call.incoming.leaves', { room: leaving.room }),
+                                    leaving.minutes !== null
+                                        ? t('call.incoming.kept', { count: leaving.minutes })
+                                        : null,
+                                    leaving.nextHost !== null
+                                        ? t('call.incoming.nextHost', { name: leaving.nextHost })
+                                        : null,
+                                    leaving.nobody ? t('call.incoming.nobody') : null
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </span>
+                        </p>
                     ) : null}
+                    {mic.said ? (
+                        <p role='status' className='flex items-start gap-1.5 text-label text-text-secondary'>
+                            <MicOff aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
+                            <span>
+                                <span>{t('call.blocked.answer')}</span>
+                                {' · '}
+                                <button
+                                    type='button'
+                                    onClick={() => setHelp(!help)}
+                                    className='font-semibold text-text-primary underline-offset-4 hover:underline'
+                                >
+                                    {t('call.blocked.howTo')}
+                                </button>
+                            </span>
+                        </p>
+                    ) : null}
+                    <div className='flex items-start justify-center' style={BUTTONS}>
+                        <Suspense fallback={null}>
+                            <RoomControl
+                                icon={<PhoneOff />}
+                                label={t('call.incoming.decline')}
+                                hint={t('call.incoming.decline')}
+                                className={PRESSED}
+                                style={DANGER}
+                                onClick={press(() => declineIncoming(call).catch(notifyMutationError))}
+                            />
+                            <RoomControl
+                                icon={<Phone />}
+                                label={
+                                    leaving ? (
+                                        // Two lines (C-49): beside Nghe có video, one would run into its name.
+                                        <>
+                                            {t('call.incoming.acceptLeavingTop')}
+                                            <br />
+                                            {t('call.incoming.acceptLeavingBottom')}
+                                        </>
+                                    ) : (
+                                        t('call.incoming.accept')
+                                    )
+                                }
+                                hint={t(leaving ? 'call.incoming.acceptLeaving' : 'call.incoming.accept')}
+                                className={mic.denied ? undefined : PRESSED}
+                                style={mic.denied ? undefined : SUCCESS}
+                                disabled={mic.denied}
+                                onClick={press(take(false))}
+                            />
+                            {call.video ? (
+                                <RoomControl
+                                    icon={<Video />}
+                                    label={t('call.incoming.acceptVideo')}
+                                    hint={t('call.incoming.acceptVideo')}
+                                    className={mic.denied ? undefined : PRESSED}
+                                    style={mic.denied ? undefined : SUCCESS}
+                                    disabled={mic.denied}
+                                    onClick={press(take(true))}
+                                />
+                            ) : null}
+                        </Suspense>
+                    </div>
+                </section>
+            </PopoverAnchor>
+            <PopoverContent
+                side='bottom'
+                className='w-80 p-4'
+                style={LAYER}
+                data-over-dialogs=''
+                aria-labelledby={titleId}
+            >
+                <Suspense fallback={null}>
+                    <DeviceHelp device='mic' titleId={titleId} />
                 </Suspense>
-            </div>
-        </section>
+            </PopoverContent>
+        </Popover>
     )
 }

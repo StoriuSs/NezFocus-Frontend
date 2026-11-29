@@ -23,9 +23,11 @@ import type { Call, Dm } from '../types'
  * row, "Gọi lại", the incoming card): the call's page is the DM's
  * (09 S-CALL-01: no URL of its own), so it opens. Calling from a room asks
  * first, "Gọi cho {Tuấn}?" (`leave-room-confirm`, VC-02; answering asks
- * nothing: the card says the room is left). Refused, a Toast says why:
- * the mic blocked (D-36; its Popover comes with L9c), the one line of
- * CANNOT_MESSAGE_USER (D-23), in a call already, or the usual failure.
+ * nothing: the card says the room is left). The mic blocked (D-36): calling,
+ * to that DM with "Bật lại mic" open at its Header call button (D-255 7c);
+ * answering, the card says it (`answer` returns the press, D-255 7f).
+ * Otherwise refused, a Toast says why: the one line of CANNOT_MESSAGE_USER
+ * (D-23), in a call already, or the usual failure.
  */
 export function useCallPress() {
     const { t } = useTranslation('social')
@@ -49,10 +51,8 @@ export function useCallPress() {
     const { mutateAsync: start } = useStartCall()
 
     const said = useCallback(
-        (press: CallPress, error: unknown, answering: boolean) => {
-            if (press === 'mic-blocked')
-                toast.error(t(answering ? 'call.toasts.micBlockedAnswer' : 'call.toasts.micBlocked'))
-            else if (press === 'cannot') toast.error(t('call.toasts.cannotCall'))
+        (press: CallPress, error: unknown) => {
+            if (press === 'cannot') toast.error(t('call.toasts.cannotCall'))
             else if (press === 'in-progress') toast(t('call.inCall'))
             else if (press === 'error') notifyMutationError(error)
         },
@@ -71,7 +71,10 @@ export function useCallPress() {
                     () => start({ dmId, video }),
                     () => toDm(dmId)
                 )
-                if (press !== 'ok') said(press, error, false)
+                if (press === 'mic-blocked') {
+                    toDm(dmId)
+                    useCallStore.setState({ micHelp: { dmId, video } })
+                } else if (press !== 'ok') said(press, error)
             }
             // In a room, and no call already (that one says so): asked first, the room left as the call starts.
             if (useVoiceStore.getState().call && !useCallStore.getState().current) {
@@ -99,9 +102,9 @@ export function useCallPress() {
         [client, call, openDm, t]
     )
 
-    /** Answers a call ringing to me, the caller's DM opening (09 S-CALL-02 › Đi tới). */
+    /** Answers a call ringing to me, the caller's DM opening (09 S-CALL-02 › Đi tới); `mic-blocked` is the card's to say. */
     const answer = useCallback(
-        async (ringing: Call, video: boolean) => {
+        async (ringing: Call, video: boolean): Promise<CallPress> => {
             // To the caller's DM as this tab holds it, before the answer comes (no dock, no tile on this page meanwhile).
             let moved = false
             const { press, error } = await answerCall(ringing, video, () => {
@@ -110,7 +113,8 @@ export function useCallPress() {
             })
             // Not answered after all (refused, cancelled just now, no network): back to where it was pressed.
             if (moved && useCallStore.getState().current?.call.id !== ringing.id) void navigate(-1)
-            if (press !== 'ok') said(press, error, true)
+            if (press !== 'ok' && press !== 'mic-blocked') said(press, error)
+            return press
         },
         [toDm, said, navigate]
     )

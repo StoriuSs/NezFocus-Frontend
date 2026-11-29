@@ -56,11 +56,26 @@ const pinsApi = {
     unpinMessage: vi.fn()
 }
 vi.mock('@/features/messaging/api/pins.api', () => pinsApi)
-const devices = { askMicrophone: vi.fn(async (): Promise<'on' | 'off' | 'blocked' | 'busy'> => 'on') }
+const devices = {
+    askMicrophone: vi.fn(async (): Promise<'on' | 'off' | 'blocked' | 'busy'> => 'on'),
+    /** What the browser says of a device before any press (S-MOD-04): blocked or not. */
+    deviceDenied: vi.fn(async (_device: 'mic' | 'camera') => false),
+    /** Who waits for the browser to allow a device again: called by the test as if it did. */
+    allowed: new Map<string, () => void>()
+}
 vi.mock('@/features/voice/lib/devices', async (original) => ({
     ...(await original<typeof import('@/features/voice/lib/devices')>()),
-    askMicrophone: () => devices.askMicrophone()
+    askMicrophone: () => devices.askMicrophone(),
+    deviceDenied: (device: 'mic' | 'camera') => devices.deviceDenied(device),
+    whenDeviceAllowed: (device: 'mic' | 'camera', onAllowed: () => void) => {
+        devices.allowed.set(device, onAllowed)
+        return () => {
+            if (devices.allowed.get(device) === onAllowed) devices.allowed.delete(device)
+        }
+    }
 }))
+/** The browser allowing a device again, as `navigator.permissions` would say. */
+const allowAgain = (device: 'mic' | 'camera') => act(() => devices.allowed.get(device)?.())
 const sounds = { startCallLoop: vi.fn((_loop: string) => sounds.stop), stop: vi.fn(), playCallEnd: vi.fn() }
 vi.mock('@/lib/call-sounds', () => ({
     startCallLoop: (loop: string) => sounds.startCallLoop(loop),
@@ -70,17 +85,28 @@ vi.mock('@/lib/call-sounds', () => ({
 const link = {
     room: {},
     setMic: vi.fn(async (on: boolean) => (on ? 'on' : 'off')),
-    setCamera: vi.fn(async (on: boolean) => (on ? 'on' : 'off')),
+    setCamera: vi.fn(async (on: boolean): Promise<'on' | 'off' | 'blocked'> => (on ? 'on' : 'off')),
     setScreen: vi.fn(),
     leave: vi.fn(async () => undefined)
 }
-const livekit = {
-    joinRoom: vi.fn(async (_url: string, _token: string, devices: { mic: boolean; camera: boolean }) => ({
-        link,
-        micState: devices.mic ? 'on' : 'off',
-        cameraState: devices.camera ? 'on' : 'off'
-    }))
+/** What the call's link tells the session (`LinkEvents`). */
+interface FakeLinkEvents {
+    onEnd: (end: string) => void
+    onReconnecting: () => void
+    onReconnected: () => void
+    onOthersAway?: (away: boolean) => void
 }
+const livekit = {
+    joinRoom: vi.fn(
+        async (_url: string, _token: string, devices: { mic: boolean; camera: boolean }, _events?: FakeLinkEvents) => ({
+            link,
+            micState: devices.mic ? 'on' : 'off',
+            cameraState: devices.camera ? 'on' : 'off'
+        })
+    )
+}
+/** The events of the last link joined. */
+const linkEvents = (): FakeLinkEvents => livekit.joinRoom.mock.calls.at(-1)?.[3] as FakeLinkEvents
 vi.mock('@/lib/livekit', () => ({ joinRoom: livekit.joinRoom }))
 const voiceSession = { leaveRoom: vi.fn(async () => undefined) }
 vi.mock('@/features/voice/lib/session', async (original) => ({
@@ -243,6 +269,9 @@ beforeEach(async () => {
     }))
     dmsApi.fetchDms.mockResolvedValue(DMS)
     devices.askMicrophone.mockResolvedValue('on')
+    devices.deviceDenied.mockResolvedValue(false)
+    devices.allowed.clear()
+    link.setCamera.mockImplementation(async (on: boolean) => (on ? 'on' : 'off'))
     sounds.startCallLoop.mockClear()
     sounds.stop.mockClear()
     sounds.playCallEnd.mockClear()
@@ -883,7 +912,7 @@ describe('Ô nổi khi thu nhỏ (C-48 › Ô nổi, R17)', () => {
         await userEvent.click(within(await tile()).getByRole('button', { name: 'Ẩn ô' }))
 
         expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).toBeNull()
-        const dock = screen.getByRole('region', { name: 'Đang gọi' })
+        const dock = await screen.findByRole('region', { name: 'Đang gọi' })
         // The focus to the dock's words, which open the call too.
         expect(within(dock).getByRole('link')).toHaveFocus()
     })
@@ -1176,5 +1205,358 @@ describe('Gọi khi đang ở phòng, vào phòng khi đang gọi (VC-02, D-255 
 
         expect(callsApi.endCall).toHaveBeenCalledWith('c1')
         await waitFor(() => expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).not.toBeInTheDocument())
+    })
+})
+
+describe('Mic, camera bị chặn và tab khác (D-255 7c, 7f; 09 DM-EDGE)', () => {
+    it('opens Bật lại mic at the header call button of that kind when the mic is blocked, from a friend row too', async () => {
+        const { fetchRelationships } = await import('../api/social.api')
+        vi.mocked(fetchRelationships).mockResolvedValue([
+            {
+                type: 'friend',
+                since: '2026-10-01T00:00:00.000Z',
+                presence: 'online',
+                activity: null,
+                note: null,
+                user: BINH
+            }
+        ])
+        devices.askMicrophone.mockResolvedValue('blocked')
+        const { router } = renderAt('/friends?tab=all')
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Thêm: Bình' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Gọi video' }))
+
+        await waitFor(() => expect(router.state.location.pathname).toBe('/dm/dm-binh'))
+        const help = await screen.findByRole('dialog')
+        expect(await within(help).findByText('Trình duyệt đang chặn mic nên chưa gọi được.')).toBeVisible()
+        expect(within(help).getByText('Bật lại mic')).toBeVisible()
+        expect(within(help).getByText('2. Ở mục Micrô, chọn Cho phép.')).toBeVisible()
+        expect(callsApi.startCall).not.toHaveBeenCalled()
+        // No Toast besides it: the Popover says it.
+        expect(screen.getAllByText('Trình duyệt đang chặn mic nên chưa gọi được.')).toHaveLength(1)
+        await expectNoA11yViolations()
+        // The focus moving out (the DM's composer taking it as the page opens) does not close it.
+        const other = screen.getByRole('button', { name: 'Hồ sơ' })
+        act(() => other.focus())
+        expect(document.activeElement).toBe(other)
+        expect(screen.getByRole('dialog')).toBeVisible()
+
+        allowAgain('mic')
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+
+    it('closes Bật lại mic once the DM is left, not to open again on coming back', async () => {
+        devices.askMicrophone.mockResolvedValue('blocked')
+        const { router } = renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        expect(await screen.findByRole('dialog')).toBeVisible()
+
+        await act(() => router.navigate('/study'))
+        await screen.findByRole('heading', { name: 'Học' })
+        await act(() => router.navigate('/dm/dm-binh'))
+        expect(await screen.findByRole('button', { name: 'Gọi thoại' })).toBeVisible()
+        expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('greys Nghe on the card when the browser already blocks the mic; Từ chối still works; Cách bật lại helps', async () => {
+        devices.deviceDenied.mockResolvedValue(true)
+        callsApi.declineCall.mockResolvedValue(call('c1', 'declined', false))
+        renderAt('/study')
+        await screen.findByRole('heading', { name: 'Học' })
+
+        heard('call.ringing', call('c1', 'ringing', false))
+
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+        expect(await within(card).findByText('Trình duyệt đang chặn mic nên chưa nghe máy được')).toBeVisible()
+        expect(await within(card).findByRole('button', { name: 'Nghe' }, { timeout: 3000 })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        )
+        await userEvent.click(within(card).getByRole('button', { name: 'Cách bật lại' }))
+        expect(await screen.findByText('Bật lại mic')).toBeVisible()
+        await expectNoA11yViolations()
+
+        allowAgain('mic')
+        await waitFor(() =>
+            expect(within(card).getByRole('button', { name: 'Nghe' })).not.toHaveAttribute('aria-disabled')
+        )
+        expect(within(card).queryByText('Trình duyệt đang chặn mic nên chưa nghe máy được')).toBeNull()
+
+        await userEvent.click(within(card).getByRole('button', { name: 'Từ chối' }))
+        expect(callsApi.declineCall).toHaveBeenCalledWith('c1')
+    })
+
+    it('says the mic is blocked on the card once Nghe is refused, with no Toast, and stays on the page', async () => {
+        devices.askMicrophone.mockResolvedValue('blocked')
+        // Not blocked as the card shows; blocked once the press asked (the browser's own answer).
+        devices.deviceDenied.mockResolvedValueOnce(false).mockResolvedValue(true)
+        const { router } = renderAt('/study')
+        await screen.findByRole('heading', { name: 'Học' })
+        heard('call.ringing', call('c1', 'ringing', false, { video: true }))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+
+        await userEvent.click(await within(card).findByRole('button', { name: 'Nghe có video' }, { timeout: 3000 }))
+
+        expect(await within(card).findByText('Trình duyệt đang chặn mic nên chưa nghe máy được')).toBeVisible()
+        expect(within(card).getByRole('button', { name: 'Nghe' })).toHaveAttribute('aria-disabled', 'true')
+        expect(within(card).getByRole('button', { name: 'Nghe có video' })).toHaveAttribute('aria-disabled', 'true')
+        expect(screen.queryByText('Trình duyệt đang chặn mic nên chưa nghe máy được.')).toBeNull()
+        expect(callsApi.acceptCall).not.toHaveBeenCalled()
+        expect(router.state.location.pathname).toBe('/study')
+    })
+
+    it('keeps Nghe pressable when the press was refused but the browser does not block the mic (its prompt closed)', async () => {
+        devices.askMicrophone.mockResolvedValueOnce('blocked')
+        callsApi.acceptCall.mockResolvedValue(call('c1', 'active', false))
+        renderAt('/study')
+        await screen.findByRole('heading', { name: 'Học' })
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+
+        await userEvent.click(await within(card).findByRole('button', { name: 'Nghe' }, { timeout: 3000 }))
+
+        expect(await within(card).findByText('Trình duyệt đang chặn mic nên chưa nghe máy được')).toBeVisible()
+        const accept = within(card).getByRole('button', { name: 'Nghe' })
+        expect(accept).not.toHaveAttribute('aria-disabled')
+        await userEvent.click(accept)
+        await waitFor(() => expect(callsApi.acceptCall).toHaveBeenCalledWith('c1'))
+    })
+
+    it('tells the camera is blocked mid-call: the Banner, Camera opening Bật lại camera, the call going on', async () => {
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        const page = await stage()
+        link.setCamera.mockResolvedValue('blocked')
+
+        await userEvent.click(within(page).getByRole('button', { name: 'Bật camera' }))
+
+        expect(await screen.findByText('Trình duyệt đang chặn camera · cuộc gọi vẫn tiếp tục bằng thoại')).toBeVisible()
+        const camera = within(page).getByRole('button', { name: 'Trình duyệt đang chặn camera' })
+        await userEvent.click(camera)
+        const help = await screen.findByRole('dialog')
+        expect(within(help).getByText('Trình duyệt đang chặn camera.')).toBeVisible()
+        expect(within(help).getByText('Bật lại camera')).toBeVisible()
+        expect(within(page).getByText(/^00:0\d$/)).toBeVisible()
+        await expectNoA11yViolations()
+
+        await userEvent.keyboard('{Escape}')
+        await userEvent.click(screen.getByRole('button', { name: 'Cách bật lại' }))
+        expect(await screen.findByRole('dialog')).toBeVisible()
+
+        allowAgain('camera')
+        await waitFor(() =>
+            expect(screen.queryByText('Trình duyệt đang chặn camera · cuộc gọi vẫn tiếp tục bằng thoại')).toBeNull()
+        )
+        expect(screen.queryByRole('dialog')).toBeNull()
+        expect(within(page).getByRole('button', { name: 'Bật camera' })).not.toHaveAttribute('aria-disabled')
+    })
+
+    it('never says another tab for the call this tab is placing, its word beating the answer', async () => {
+        let answer: (value: Call) => void = () => undefined
+        callsApi.startCall.mockImplementation(() => new Promise<Call>((done) => (answer = done)))
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        await waitFor(() => expect(callsApi.startCall).toHaveBeenCalled())
+
+        heard('call.ringing', call('c1', 'ringing'))
+        // My calls' readers drawn again after the word.
+        await act(() => new Promise((done) => setTimeout(done, 100)))
+        expect(screen.queryByText(/ở một tab khác/)).toBeNull()
+
+        await act(async () => answer(call('c1', 'ringing')))
+        expect(await stage()).toBeVisible()
+        expect(screen.queryByText(/ở một tab khác/)).toBeNull()
+    })
+
+    it('never says another tab while a reload goes back into the call this tab held', async () => {
+        vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' } as unknown as PerformanceEntry])
+        const { resetCallRejoin } = await import('../lib/call-keep')
+        resetCallRejoin()
+        sessionStorage.setItem('social.call', 'c1')
+        callsApi.fetchMyCall.mockResolvedValue({ current: call('c1', 'active'), incoming: [] })
+        const said: string[] = []
+        // Every node put in, even one taken out again before anyone looks.
+        const watch = new MutationObserver((records) => {
+            for (const record of records)
+                for (const node of record.addedNodes)
+                    if (node.textContent?.includes('ở một tab khác')) said.push('other tab')
+        })
+        watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+        try {
+            renderAt('/dm/dm-binh')
+            expect(await stage()).toBeVisible()
+            expect(said).toEqual([])
+        } finally {
+            watch.disconnect()
+            vi.restoreAllMocks()
+            resetCallRejoin()
+        }
+    })
+
+    it('tells a call held in another tab on its DM, the call buttons off; another DM keeps its words', async () => {
+        callsApi.fetchMyCall.mockResolvedValue({ current: call('c9', 'active'), incoming: [] })
+        const { router } = renderAt('/dm/dm-binh')
+
+        expect(await screen.findByText('Bạn đang gọi với Bình ở một tab khác.')).toBeVisible()
+        expect(screen.getByRole('button', { name: 'Gọi thoại: Đang gọi ở tab khác' })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+        )
+        expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).toBeNull()
+        expect(screen.queryByRole('region', { name: 'Đang gọi' })).toBeNull()
+
+        await act(() => router.navigate('/dm/dm-chi'))
+        expect(await screen.findByRole('button', { name: 'Gọi thoại: Bạn đang trong cuộc gọi với Bình' })).toBeVisible()
+        expect(screen.queryByText('Bạn đang gọi với Bình ở một tab khác.')).toBeNull()
+        expect(screen.queryByText(/ở một tab khác/)).toBeNull()
+
+        heard('call.ended', call('c9', 'ended', true, { endedAt: new Date().toISOString() }))
+        await act(() => router.navigate('/dm/dm-binh'))
+        expect(await screen.findByRole('button', { name: 'Gọi thoại' })).toBeVisible()
+        expect(screen.queryByText('Bạn đang gọi với Bình ở một tab khác.')).toBeNull()
+    })
+})
+
+describe('Kết nối lại (09 DM-EDGE reconnecting / dropped, D-255 7f)', () => {
+    afterEach(() => {
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+    })
+
+    it('dims them while this tab reconnects, and ends here after 30 seconds: Mất kết nối, no end sent', async () => {
+        callsApi.endCall.mockResolvedValue(call('c1', 'ended'))
+        lk.people = [inRoom('an', false), inRoom('binh', false)]
+        lk.speaking = ['binh']
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        expect(screen.getByText('Bình đang nói')).toBeInTheDocument()
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+
+        act(() => linkEvents().onReconnecting())
+
+        const page = await stage()
+        expect(within(page).getByText('Đang kết nối lại…')).toBeVisible()
+        expect(within(page).getByText('Bình').closest('[data-away]')).not.toBeNull()
+        // Away: no speaking-ring.
+        expect(screen.queryByText('Bình đang nói')).toBeNull()
+        await act(() => vi.advanceTimersByTimeAsync(29_000))
+        expect(within(page).getByText('Đang kết nối lại…')).toBeVisible()
+
+        await act(() => vi.advanceTimersByTimeAsync(1_000))
+
+        expect(await within(await stage()).findByText(/^Mất kết nối · 00:3\d$/)).toBeVisible()
+        expect(link.leave).toHaveBeenCalled()
+        expect(callsApi.endCall).not.toHaveBeenCalled()
+        // Its word, once it comes, changes nothing here.
+        heard('call.ended', call('c1', 'ended', true, { endedAt: new Date().toISOString() }))
+        expect(sounds.playCallEnd).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves its DM as before a call once dropped here, the backend still holding it for its 30 seconds', async () => {
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        act(() => linkEvents().onReconnecting())
+        await act(() => vi.advanceTimersByTimeAsync(30_000))
+        await within(await stage()).findByText(/^Mất kết nối · /)
+        // The result gone: its DM as before a call.
+        await act(() => vi.advanceTimersByTimeAsync(5_000))
+        expect(await screen.findByRole('button', { name: 'Gọi thoại' })).toBeVisible()
+        expect(screen.queryByText(/ở một tab khác/)).toBeNull()
+
+        // The socket back: my calls read again, the backend not done with it yet.
+        callsApi.fetchMyCall.mockResolvedValue({ current: call('c1', 'active'), incoming: [] })
+        const reads = callsApi.fetchMyCall.mock.calls.length
+        act(() => emitRealtimeEvent('ready', {}))
+        await waitFor(() => expect(callsApi.fetchMyCall.mock.calls.length).toBeGreaterThan(reads))
+        await act(() => vi.advanceTimersByTimeAsync(5_000))
+
+        expect(await screen.findByRole('button', { name: 'Gọi thoại' })).toBeVisible()
+        expect(screen.queryByText(/ở một tab khác/)).toBeNull()
+    })
+
+    it('keeps the first 30 seconds when LiveKit gives up on the link while reconnecting', async () => {
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        act(() => linkEvents().onReconnecting())
+        await act(() => vi.advanceTimersByTimeAsync(20_000))
+        act(() => linkEvents().onEnd('lost'))
+        await act(() => vi.advanceTimersByTimeAsync(10_000))
+        expect(await within(await stage()).findByText(/^Mất kết nối · /)).toBeVisible()
+    })
+
+    it('shows no Mất kết nối once ended here while reconnecting', async () => {
+        callsApi.endCall.mockResolvedValue(call('c1', 'ended', true, { endedAt: new Date().toISOString() }))
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        act(() => linkEvents().onReconnecting())
+        await userEvent.click(within(await stage()).getByRole('button', { name: 'Kết thúc cuộc gọi' }))
+        await act(() => vi.advanceTimersByTimeAsync(31_000))
+        expect(screen.queryByText(/^Mất kết nối/)).toBeNull()
+    })
+
+    it('keeps the call when the link comes back within 30 seconds', async () => {
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+
+        act(() => linkEvents().onReconnecting())
+        await act(() => vi.advanceTimersByTimeAsync(20_000))
+        act(() => linkEvents().onReconnected())
+        await act(() => vi.advanceTimersByTimeAsync(15_000))
+
+        const page = await stage()
+        expect(within(page).getByText('Cuộc gọi thoại ·')).toBeVisible()
+        expect(within(page).queryByText(/^Mất kết nối/)).toBeNull()
+        expect(within(page).getByText('Bình').closest('[data-away]')).toBeNull()
+
+        // Lost again: its own 30 seconds, not what was left of the first.
+        act(() => linkEvents().onReconnecting())
+        await act(() => vi.advanceTimersByTimeAsync(5_000))
+        act(() => linkEvents().onReconnected())
+        await act(() => vi.advanceTimersByTimeAsync(5_000))
+        act(() => linkEvents().onReconnecting())
+        await act(() => vi.advanceTimersByTimeAsync(25_000))
+        expect(within(page).getByText('Đang kết nối lại…')).toBeVisible()
+        await act(() => vi.advanceTimersByTimeAsync(5_000))
+        expect(await within(await stage()).findByText(/^Mất kết nối · /)).toBeVisible()
+    })
+
+    it('says they are reconnecting on the Stage and in the dock, their tile dimmed, until they are back', async () => {
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+            top: 0,
+            bottom: 708,
+            left: 0,
+            right: 1024,
+            width: 1024,
+            height: 708,
+            x: 0,
+            y: 0
+        } as DOMRect)
+        renderAt('/dm/dm-binh', ['/study'])
+        await inCallWithBinh()
+
+        act(() => linkEvents().onOthersAway?.(true))
+
+        const page = await stage()
+        expect(within(page).getByText('Bình đang kết nối lại…')).toBeVisible()
+        expect(within(page).queryByText('Cuộc gọi thoại ·')).toBeNull()
+        expect(within(page).getByText('Bình').closest('[data-away]')).not.toBeNull()
+
+        await userEvent.click(within(page).getByRole('button', { name: 'Thu nhỏ cuộc gọi' }))
+        await screen.findByRole('heading', { name: 'Học' })
+        const dock = await screen.findByRole('region', { name: 'Đang gọi' })
+        expect(within(dock).getByText('Bình đang kết nối lại…')).toBeVisible()
+        expect(within(dock).queryByText(/^\d\d:\d\d$/)).toBeNull()
+        const tile = await screen.findByRole('region', { name: 'Cuộc gọi với Bình' })
+        expect(tile.querySelector('[data-away]')).not.toBeNull()
+
+        act(() => linkEvents().onOthersAway?.(false))
+        expect(await within(dock).findByText(/^\d\d:\d\d$/)).toBeVisible()
+        expect(within(dock).queryByText('Bình đang kết nối lại…')).toBeNull()
+        expect(tile.querySelector('[data-away]')).toBeNull()
     })
 })

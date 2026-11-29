@@ -59,7 +59,12 @@ export interface CallTileProps {
     whole?: boolean
     style?: CSSProperties
     className?: string
+    /** Away (reconnecting, D-255 7f): dimmed 50 %, never ringed. */
+    away?: boolean
 }
+
+/** A person away, dimmed (09 DM-EDGE): inline, the social stylesheet keeps no class for it. */
+export const AWAY: CSSProperties = { opacity: 0.5 }
 
 /**
  * A person's tile in a call (C-48 on ParticipantTile `video`, C-20):
@@ -78,13 +83,15 @@ export function CallTile({
     avatar,
     whole = false,
     style,
-    className
+    className,
+    away = false
 }: CallTileProps) {
     const { t } = useTranslation('social')
     return (
         <div
             className={cn('relative flex shrink-0 flex-col overflow-hidden rounded-button bg-surface-2', className)}
-            style={style}
+            style={away ? { ...style, ...AWAY } : style}
+            data-away={away ? '' : undefined}
         >
             {picture ? (
                 <Picture track={picture} self={self} whole={whole} />
@@ -133,7 +140,7 @@ export function LiveTile({
     return (
         <CallTile
             {...props}
-            speaking={speaking}
+            speaking={speaking && !props.away}
             micOn={participant.isMicrophoneEnabled}
             picture={cameraOf(participant)}
         />

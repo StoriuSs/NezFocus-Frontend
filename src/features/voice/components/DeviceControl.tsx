@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { Mic, MicOff, Video, VideoOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/voice'
@@ -7,6 +7,7 @@ import { deviceAllowedAgain, switchCamera, switchMic } from '../lib/session'
 import { whenDeviceAllowed, type Device } from '../lib/devices'
 import { useMicShortcut } from '../hooks/useMicShortcut'
 import { useVoiceStore } from '../voice.store'
+import { DeviceHelp } from './DeviceHelp'
 import { RoomControl } from './RoomControl'
 
 const LOOKS = {
@@ -18,7 +19,6 @@ const LOOKS = {
         turnOff: 'controls.micOff',
         blocked: 'controls.micBlocked',
         notAllowed: 'controls.noSpeak',
-        help: ['micBlocked.title', 'micBlocked.step1', 'micBlocked.step2', 'micBlocked.step3'],
         press: switchMic
     },
     camera: {
@@ -29,7 +29,6 @@ const LOOKS = {
         turnOff: 'controls.cameraOff',
         blocked: 'controls.cameraBlocked',
         notAllowed: 'controls.noVideo',
-        help: ['cameraBlocked.title', 'cameraBlocked.step1', 'cameraBlocked.step2', 'cameraBlocked.step3'],
         press: switchCamera
     }
 } as const
@@ -93,6 +92,7 @@ export function DeviceControl({
     )
     const Icon = on ? looks.on : looks.off
     const open = help === device
+    const titleId = useId()
     return (
         <Popover open={open} onOpenChange={(next) => onHelp(next ? device : null)}>
             <PopoverAnchor asChild>
@@ -108,15 +108,8 @@ export function DeviceControl({
                     />
                 </span>
             </PopoverAnchor>
-            <PopoverContent side='top' className='w-80 p-4'>
-                <div className='flex flex-col gap-2'>
-                    <h2 className='text-body-sm font-semibold text-text-primary'>{t(looks.help[0])}</h2>
-                    <ol className='flex flex-col gap-1 text-label text-text-secondary'>
-                        {looks.help.slice(1).map((step) => (
-                            <li key={step}>{t(step)}</li>
-                        ))}
-                    </ol>
-                </div>
+            <PopoverContent side='top' className='w-80 p-4' aria-labelledby={titleId}>
+                <DeviceHelp device={device} titleId={titleId} />
             </PopoverContent>
         </Popover>
     )

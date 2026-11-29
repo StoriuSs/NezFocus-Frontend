@@ -612,7 +612,14 @@ What this tab does with its call is not server state: `call.store.ts`
 `joining`, `connected`, `reconnecting`), its mic and camera, the LiveKit
 room, the result the page shows for a few seconds and a one-off notice
 (missed, answered in another tab) for `CallWatch` to say; the link itself
-lives in `call-session.ts`, outside React, as a voice room's does. The id
+lives in `call-session.ts`, outside React, as a voice room's does.
+Reconnecting for 30 seconds ends the call on this tab ("Mất kết nối")
+without waiting for its word, which never comes with no network: as a word
+of the call itself, so my calls no longer hold it; its real word, or a read
+of my calls still holding it before the backend's own 30 seconds, changes
+nothing here (D-255 7f). Whether another tab holds the
+account's call is read from the query against the store
+(`useCallElsewhere`). The id
 of the call this tab holds is in its session storage (`call-keep.ts`): a
 reload goes back into it, another tab never does. `POST /dms/{id}/calls`
 is `@Idempotent` (`useCallPress` sends it through `useIdempotentMutation`).

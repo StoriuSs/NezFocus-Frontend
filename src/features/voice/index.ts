@@ -24,7 +24,7 @@ export { useVoiceSession } from './hooks/useVoiceSession'
  * page switches its mic with the same shortcut (Ctrl+Shift+M).
  */
 export { leaveRoom } from './lib/session'
-export { askMicrophone } from './lib/devices'
+export { askMicrophone, deviceDenied, whenDeviceAllowed, type Device } from './lib/devices'
 export { useMicShortcut, type MicControl } from './hooks/useMicShortcut'
 /**
  * Joining a room while the account is in a call asks first ("Vào {room}?",
@@ -39,6 +39,9 @@ export { useCallYield } from './call-yield.store'
  */
 export const RoomControl = lazy(() =>
     import('./components/RoomControl').then((module) => ({ default: module.RoomControl }))
+)
+export const DeviceHelp = lazy(() =>
+    import('./components/DeviceHelp').then((module) => ({ default: module.DeviceHelp }))
 )
 export { useRoomMenu } from './hooks/useRoomMenu'
 export { ModeratorMenu } from './components/ModeratorMenu'

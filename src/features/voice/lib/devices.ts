@@ -47,6 +47,21 @@ export function closeCamera(stream: MediaStream | null): void {
 const PERMISSIONS: Record<Device, string> = { mic: 'microphone', camera: 'camera' }
 
 /**
+ * Whether the browser already blocks `device`, before any press (an
+ * incoming call's Nghe greyed, D-255 7f). Browsers that do not tell (no
+ * Permissions API for it, Firefox's microphone): not blocked, the press
+ * finds out.
+ */
+export async function deviceDenied(device: Device): Promise<boolean> {
+    try {
+        const status = await navigator.permissions?.query({ name: PERMISSIONS[device] as PermissionName })
+        return status?.state === 'denied'
+    } catch {
+        return false
+    }
+}
+
+/**
  * Calls `onAllowed` when the browser lets `device` be used again (S-MOD-04:
  * the Banner goes, the button back to `off`). Browsers that do not tell (no
  * Permissions API for it) need a reload, as the Popover says. Returns the way

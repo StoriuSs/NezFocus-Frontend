@@ -1,7 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { askMicrophone, leaveRoom as leaveVoiceRoom, useVoiceStore, type ActiveCall } from '@/features/voice'
+import {
+    askMicrophone,
+    leaveRoom as leaveVoiceRoom,
+    useVoiceStore,
+    type ActiveCall,
+    type Device
+} from '@/features/voice'
 import { getApiErrorType } from '@/lib/api-error'
 import { onBeforeSignOut } from '@/lib/before-sign-out'
+import { serverNow } from '@/lib/server-clock'
 import type { DeviceAnswer, DeviceState, LinkEnd, RoomLink } from '@/lib/livekit'
 import { acceptCall, declineCall, endCall, joinCall } from '../api/calls.api'
 import { socialKeys } from '../api/keys'
@@ -32,6 +39,9 @@ let stopSignOut: (() => void) | null = null
 /** The call this tab pressed Cancel or End on: its own Cancel shows no result, plays no sound (D-255). */
 let hungUp: string | null = null
 let resultTimer: ReturnType<typeof setTimeout> | undefined
+/** Reconnecting for 30 seconds ends the call here (SOCIAL-05, D-255 7f). */
+let lostTimer: ReturnType<typeof setTimeout> | undefined
+const LOST_MS = 30_000
 /** The furthest word of each call: one behind it is old news (L4a B6). */
 const seen = new Map<string, Call>()
 /** Each time this tab holds a call: a read of my calls begun before it says nothing of that call. */
@@ -57,6 +67,7 @@ const shown = (answer: DeviceAnswer): DeviceState => (answer === 'busy' ? 'off' 
 function hold(call: Call, phase: CallPhase, camera: boolean): void {
     holds += 1
     clearTimeout(resultTimer)
+    clearTimeout(lostTimer)
     keepCall(call.id)
     stopSignOut ??= onBeforeSignOut(signOutEnd)
     set({
@@ -66,13 +77,17 @@ function hold(call: Call, phase: CallPhase, camera: boolean): void {
         room: null,
         result: null,
         panel: 'chat',
-        tileHidden: false
+        tileHidden: false,
+        peerAway: false,
+        micHelp: null
     })
 }
 
 /** Let go of the link, the storage and the sign-out flush (the call over, or never held). */
 function letGo(): void {
     attempt += 1
+    clearTimeout(lostTimer)
+    set({ peerAway: false })
     const before = link
     link = null
     void before?.leave()
@@ -89,7 +104,7 @@ function finish(call: Call): void {
     const mine = hungUp === call.id
     hungUp = null
     const result = callResultOf(call, { cancelledByMe: mine, reconnecting: !mine && tab.phase === 'reconnecting' })
-    set({ current: null, room: null, mic: 'off', camera: 'off', result })
+    set({ current: null, room: null, mic: 'off', camera: 'off', result, peerAway: false })
     if (!result) return
     resultTimer = setTimeout(() => {
         if (get().result === result) set({ result: null })
@@ -152,6 +167,7 @@ export async function placeCall(
     if (get().current) return { press: 'in-progress' }
     if ((await askMicrophone()) === 'blocked') return { press: 'mic-blocked' }
     let call: Call
+    set({ placing: true })
     try {
         call = await start()
     } catch (error) {
@@ -159,6 +175,8 @@ export async function placeCall(
         if (type === 'CANNOT_MESSAGE_USER') return { press: 'cannot' }
         if (type === 'CALL_IN_PROGRESS') return { press: 'in-progress' }
         return { press: 'error', error }
+    } finally {
+        set({ placing: false })
     }
     // Another press won meanwhile (a double click answered twice): that one holds it.
     if (get().current && get().current?.call.id !== call.id) return { press: 'in-progress' }
@@ -238,7 +256,10 @@ export async function joinMedia(call: Call): Promise<void> {
                 onEnd: ended(id),
                 onReconnecting: () => phaseIf(id, 'reconnecting'),
                 onReconnected: () => phaseIf(id, 'connected'),
-                onScreenEnded: () => undefined
+                onScreenEnded: () => undefined,
+                onOthersAway: (away) => {
+                    if (id === attempt) set({ peerAway: away })
+                }
             }
         )
         if (id !== attempt || get().current?.call.id !== call.id) {
@@ -246,6 +267,8 @@ export async function joinMedia(call: Call): Promise<void> {
             return
         }
         link = joined.link
+        // Reconnecting while it was still being joined: back, its 30 seconds stopped.
+        clearTimeout(lostTimer)
         set((state) => ({
             current: state.current && { ...state.current, phase: 'connected' },
             room: joined.link.room,
@@ -259,14 +282,33 @@ export async function joinMedia(call: Call): Promise<void> {
 
 function phaseIf(id: number, phase: CallPhase): void {
     if (id !== attempt) return
+    const before = get().current?.phase
     set((state) => ({ current: state.current && { ...state.current, phase } }))
+    // Its 30 seconds from the first word of losing it; LiveKit giving up meanwhile keeps them.
+    if (phase === 'reconnecting' && before === 'reconnecting') return
+    clearTimeout(lostTimer)
+    if (phase === 'reconnecting') lostTimer = setTimeout(() => lostHere(id), LOST_MS)
+}
+
+/**
+ * Reconnecting for 30 seconds (SOCIAL-05): over on this tab with "Mất kết
+ * nối · 08:41", its length up to now, without waiting for the call's word
+ * (with no network it never comes) and with no end sent: the backend ends it
+ * after its own 30 seconds (D-242, D-255 7f). As a word of the call: my
+ * calls in the cache no longer hold it (its DM as before a call, not "in
+ * another tab"); its real word, once it comes, changes nothing here.
+ */
+function lostHere(id: number): void {
+    const tab = get().current
+    if (id !== attempt || !tab || tab.phase !== 'reconnecting') return
+    callHeard({ ...tab.call, status: 'ended', endedAt: new Date(serverNow()).toISOString() })
 }
 
 /**
  * The link ended without this tab: the backend closing the call's room (it
  * is over: its word follows) or another link of the account (`removed`,
- * `other-tab`); lost for good: reconnecting until the call's word, which
- * then says "Mất kết nối" (D-242, the 30 seconds of SOCIAL-05).
+ * `other-tab`); lost for good: still reconnecting, until the call's word
+ * ("Mất kết nối", D-242) or this tab's own 30 seconds (`lostHere`, SOCIAL-05).
  */
 function ended(id: number) {
     return (end: LinkEnd) => {
@@ -313,6 +355,11 @@ export async function switchCallMic(on: boolean): Promise<void> {
     set({ mic: shown(await link.setMic(on)) })
 }
 
+/** The browser allows the mic or camera again (S-MOD-04): its button back to `off`, not switched on. */
+export function callDeviceAllowedAgain(device: Device): void {
+    if (get()[device] === 'blocked') set({ [device]: 'off' })
+}
+
 /** The call's Camera (C-21, SOCIAL-05: at any time); before the link, what it will send. */
 export async function switchCallCamera(on: boolean): Promise<void> {
     if (!link) return void set({ camera: on ? 'on' : 'off' })
@@ -353,6 +400,9 @@ export function holdsSoFar(): number {
  * tab held its call (`since`) says nothing of it.
  */
 export function callsReadAgain(my: MyCall, since: number): void {
+    // A call over here (dropped after 30 seconds) the backend has not ended yet: over all the same.
+    const known = my.current && seen.get(my.current.id)
+    if (known && !isOpenCall(known)) cache?.setQueryData<MyCall>(socialKeys.call(), withCall(my, known))
     const tab = get().current
     if (!tab || holds !== since || my.current?.id === tab.call.id) return
     seen.set(tab.call.id, { ...tab.call, status: 'ended' })
@@ -393,6 +443,7 @@ export function resetCallSession(): void {
     holds = 0
     seen.clear()
     clearTimeout(resultTimer)
+    clearTimeout(lostTimer)
     stopSignOut?.()
     stopSignOut = null
     cache = null
@@ -404,6 +455,9 @@ export function resetCallSession(): void {
         result: null,
         notice: null,
         panel: 'chat',
-        tileHidden: false
+        tileHidden: false,
+        peerAway: false,
+        micHelp: null,
+        placing: false
     })
 }

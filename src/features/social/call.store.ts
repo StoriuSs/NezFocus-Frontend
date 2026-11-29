@@ -46,7 +46,30 @@ interface CallState {
     panel: CallPanel | null
     /** "Ẩn ô" on the floating tile: hidden until the call is over (C-48 › Ô nổi). */
     tileHidden: boolean
+    /**
+     * The other one, met in the call's media, lost it or left it while the
+     * call goes on: "{Chi} đang kết nối lại…", their avatar dimmed (09
+     * DM-EDGE, D-255 7f).
+     */
+    peerAway: boolean
+    /**
+     * Call pressed while the browser blocks the mic (D-255 7c): "Bật lại mic"
+     * open at that DM's Header call button of the kind pressed, until closed.
+     */
+    micHelp: { dmId: string; video: boolean } | null
+    /**
+     * Call pressed, its answer not back yet: the call's own word may come
+     * first and fill my calls, but it is this tab's, not another's (D-255 7f).
+     */
+    placing: boolean
 }
+
+/**
+ * The other one shown away (09 DM-EDGE, D-255 7f): this tab reconnecting, or
+ * they lost or left the call's media: their avatar or tile dimmed, not ringed.
+ */
+export const otherAway = (state: Pick<CallState, 'current' | 'peerAway'>): boolean =>
+    state.current?.phase === 'reconnecting' || state.peerAway
 
 export const useCallStore = create<CallState>(() => ({
     current: null,
@@ -56,5 +79,8 @@ export const useCallStore = create<CallState>(() => ({
     result: null,
     notice: null,
     panel: 'chat',
-    tileHidden: false
+    tileHidden: false,
+    peerAway: false,
+    micHelp: null,
+    placing: false
 }))

@@ -1,25 +1,34 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { Suspense, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { RoomContext, useIsSpeaking, useParticipants } from '@livekit/components-react'
 import type { Participant } from 'livekit-client'
 import { Mic, MicOff, Minimize2, Phone, PhoneOff, Video, VideoOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/social'
+import { Banner } from '@/components/Banner'
 import { Button } from '@/components/ui/button'
-import { RoomControl, useMicShortcut, type MicControl } from '@/features/voice'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import {
+    DeviceHelp,
+    RoomControl,
+    useMicShortcut,
+    whenDeviceAllowed,
+    type Device,
+    type MicControl
+} from '@/features/voice'
 import { useProfile } from '@/features/users'
 import { LIST_SHOWS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { serverNow } from '@/lib/server-clock'
-import { useCallStore, type TabCall } from '../../call.store'
+import { otherAway, useCallStore, type TabCall } from '../../call.store'
 import { useCallPress } from '../../hooks/useCallPress'
 import { SELF_TILE, SELF_TILE_NARROW, videoLayout, type Size } from '../../lib/call-layout'
 import { callClock, type CallResult } from '../../lib/call-result'
-import { dismissResult, hangUp, switchCallCamera, switchCallMic } from '../../lib/call-session'
+import { callDeviceAllowedAgain, dismissResult, hangUp, switchCallCamera, switchCallMic } from '../../lib/call-session'
 import { friendsPath } from '../../lib/paths'
 import type { SocialPerson } from '../../types'
 import { PersonAvatar } from '../PersonAvatar'
 import { CallHalo } from './CallHalo'
-import { CallTile, cameraOf, LiveTile } from './CallTile'
+import { AWAY, CallTile, cameraOf, LiveTile } from './CallTile'
 import { DANGER, PRESSED } from './call-tones'
 import { resultWords } from './result-words'
 
@@ -49,6 +58,11 @@ const SPEAKING = { boxShadow: '0 0 0 2px rgb(var(--bg)), 0 0 0 4px rgb(var(--tex
  * other one, in the ringing halo. The Control bar at the bottom: Mic · Camera
  * · Thu nhỏ · (24) · Kết thúc / Hủy (`danger`). Over: their avatar and what
  * came of it, "Gọi lại" · "Đóng" where one may try again (C-48 › Kết quả).
+ * Reconnecting (09 DM-EDGE, D-255 7f): this tab, "Đang kết nối lại…"; they,
+ * "{Chi} đang kết nối lại…"; either way their avatar or tile dimmed. The
+ * browser blocking the camera (or the mic): a Banner on top, the button
+ * `blocked` opening "Bật lại camera" as the Banner's "Cách bật lại" does
+ * (S-MOD-04), the call going on.
  *
  * Video, once a camera of either side sends a picture (C-48, 09 R15 / R16):
  * the other one's tile the largest 16:9 the Stage holds, one's own 192 × 108
@@ -99,6 +113,29 @@ function LiveStage({ tab, person, name }: { tab: TabCall; person: SocialPerson; 
     useMicShortcut(true, CALL_MIC)
     const { phase } = tab
     const ringing = phase === 'calling'
+    // Which help is open (S-MOD-04), shared by the Banner and the buttons; the browser allowing it again closes it.
+    const [help, setHelp] = useState<Device | null>(null)
+    const micBlocked = mic === 'blocked'
+    const cameraBlocked = camera === 'blocked'
+    useEffect(() => {
+        if (!micBlocked) return
+        return whenDeviceAllowed('mic', () => {
+            callDeviceAllowedAgain('mic')
+            setHelp((open) => (open === 'mic' ? null : open))
+        })
+    }, [micBlocked])
+    useEffect(() => {
+        if (!cameraBlocked) return
+        return whenDeviceAllowed('camera', () => {
+            callDeviceAllowedAgain('camera')
+            setHelp((open) => (open === 'camera' ? null : open))
+        })
+    }, [cameraBlocked])
+    const helpOf = (device: Device) => ({
+        open: help === device,
+        onOpenChange: (next: boolean) => setHelp(next ? device : null),
+        lead: t(device === 'mic' ? 'call.blocked.micLead' : 'call.blocked.cameraLead')
+    })
     // "Thu nhỏ": back to the page before, or the Friends page when the DM was the first one (09 S-CALL-01 › Đi tới).
     const minimize = () => void (key === 'default' ? navigate(friendsPath()) : navigate(-1))
     const micHint = mic === 'blocked' ? t('call.micBlocked') : t(mic === 'on' ? 'call.micOff' : 'call.micOn')
@@ -107,8 +144,26 @@ function LiveStage({ tab, person, name }: { tab: TabCall; person: SocialPerson; 
 
     return (
         <section aria-label={t('call.region', { name })} className='flex min-h-0 flex-1 flex-col bg-bg'>
+            {micBlocked || cameraBlocked ? (
+                <Banner variant='strip' icon={micBlocked ? MicOff : VideoOff}>
+                    {t(
+                        micBlocked && cameraBlocked
+                            ? 'call.blocked.both'
+                            : micBlocked
+                              ? 'call.blocked.mic'
+                              : 'call.blocked.camera'
+                    )}{' '}
+                    <button
+                        type='button'
+                        onClick={() => setHelp(micBlocked ? 'mic' : 'camera')}
+                        className='font-semibold text-text-primary underline-offset-4 hover:underline'
+                    >
+                        {t('call.blocked.howTo')}
+                    </button>
+                </Banner>
+            ) : null}
             <div className='flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto p-6'>
-                <TopLine tab={tab} />
+                <TopLine tab={tab} name={name} />
                 {ringing ? (
                     <Face person={person} name={name} halo />
                 ) : room ? (
@@ -121,22 +176,30 @@ function LiveStage({ tab, person, name }: { tab: TabCall; person: SocialPerson; 
             </div>
             <div className='flex shrink-0 items-start justify-center gap-4 pb-6 pt-4'>
                 <Suspense fallback={null}>
-                    <RoomControl
-                        icon={mic === 'on' ? <Mic /> : <MicOff />}
-                        label={t('call.mic')}
-                        hint={micHint}
-                        on={mic === 'on'}
-                        disabled={mic === 'blocked'}
-                        onClick={() => void switchCallMic(mic !== 'on')}
-                    />
-                    <RoomControl
-                        icon={camera === 'on' ? <Video /> : <VideoOff />}
-                        label={t('call.camera')}
-                        hint={cameraHint}
-                        on={camera === 'on'}
-                        disabled={camera === 'blocked'}
-                        onClick={() => void switchCallCamera(camera !== 'on')}
-                    />
+                    <WithHelp device='mic' {...helpOf('mic')}>
+                        <RoomControl
+                            icon={mic === 'on' ? <Mic /> : <MicOff />}
+                            label={t('call.mic')}
+                            hint={micHint}
+                            on={mic === 'on'}
+                            onClick={() =>
+                                micBlocked ? setHelp(help === 'mic' ? null : 'mic') : void switchCallMic(mic !== 'on')
+                            }
+                        />
+                    </WithHelp>
+                    <WithHelp device='camera' {...helpOf('camera')}>
+                        <RoomControl
+                            icon={camera === 'on' ? <Video /> : <VideoOff />}
+                            label={t('call.camera')}
+                            hint={cameraHint}
+                            on={camera === 'on'}
+                            onClick={() =>
+                                cameraBlocked
+                                    ? setHelp(help === 'camera' ? null : 'camera')
+                                    : void switchCallCamera(camera !== 'on')
+                            }
+                        />
+                    </WithHelp>
                     <RoomControl
                         icon={<Minimize2 />}
                         label={t('call.minimize')}
@@ -159,11 +222,50 @@ function LiveStage({ tab, person, name }: { tab: TabCall; person: SocialPerson; 
     )
 }
 
-/** The line over the people (C-48): the step, or the kind and the clock counting each second from the answer. */
-function TopLine({ tab }: { tab: TabCall }) {
+/**
+ * A Stage button with its "Bật lại mic / camera" (S-MOD-04), a first line
+ * saying what is blocked: open from the button or the Banner.
+ */
+function WithHelp({
+    device,
+    open,
+    onOpenChange,
+    lead,
+    children
+}: {
+    device: Device
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    lead: string
+    children: ReactNode
+}) {
+    const titleId = useId()
+    return (
+        <Popover open={open} onOpenChange={onOpenChange}>
+            <PopoverAnchor asChild>
+                <span>{children}</span>
+            </PopoverAnchor>
+            <PopoverContent side='top' className='w-80 p-4' aria-labelledby={titleId}>
+                <Suspense fallback={null}>
+                    <DeviceHelp device={device} lead={lead} titleId={titleId} />
+                </Suspense>
+            </PopoverContent>
+        </Popover>
+    )
+}
+
+/**
+ * The line over the people (C-48): the step, or the kind and the clock
+ * counting each second from the answer; they away: "{Chi} đang kết nối lại…".
+ */
+function TopLine({ tab, name }: { tab: TabCall; name: string }) {
     const { t } = useTranslation('social')
     const { phase, call } = tab
     const now = useSecond()
+    const peerAway = useCallStore((state) => state.peerAway)
+    if (phase === 'connected' && peerAway) {
+        return <p className='text-label text-text-secondary'>{t('call.peerReconnecting', { name })}</p>
+    }
     if (phase === 'connected' && call.acceptedAt) {
         return (
             <p className='flex items-center gap-1.5 text-label text-text-secondary'>
@@ -228,6 +330,7 @@ function useInnerSize(ref: RefObject<HTMLElement | null>): Size | null {
 function VideoStage({ self, other, person, name }: Present) {
     const { t } = useTranslation('social')
     const me = useMe()
+    const away = useCallStore(otherAway)
     const room = useRef<HTMLDivElement>(null)
     const size = useInnerSize(room)
     // 144 × 81 at 768 (C-48), below the list column's 1024.
@@ -239,9 +342,17 @@ function VideoStage({ self, other, person, name }: Present) {
             {size ? (
                 <div className='relative flex flex-col gap-4' style={{ alignItems: 'flex-end' }}>
                     {other ? (
-                        <LiveTile participant={other} person={person} name={name} avatar={120} whole style={large} />
+                        <LiveTile
+                            participant={other}
+                            person={person}
+                            name={name}
+                            avatar={120}
+                            whole
+                            style={large}
+                            away={away}
+                        />
                     ) : (
-                        <CallTile person={person} name={name} avatar={120} style={large} />
+                        <CallTile person={person} name={name} avatar={120} style={large} away={away} />
                     )}
                     {self ? (
                         <LiveTile
@@ -261,30 +372,42 @@ function VideoStage({ self, other, person, name }: Present) {
 
 /** Me and them, as LiveKit has us: who speaks, whether they muted. */
 function LivePeople({ self, other, person, name }: Present) {
+    const away = useCallStore(otherAway)
     return (
         <div className='flex items-start' style={PEOPLE}>
             {self ? <LiveFace participant={self} /> : <MyFace speaking={false} />}
             {other ? (
-                <LiveFace participant={other} person={person} name={name} />
+                <LiveFace participant={other} person={person} name={name} away={away} />
             ) : (
-                <Face person={person} name={name} />
+                <Face person={person} name={name} away={away} />
             )}
         </div>
     )
 }
 
-function LiveFace({ participant, person, name }: { participant: Participant; person?: SocialPerson; name?: string }) {
+function LiveFace({
+    participant,
+    person,
+    name,
+    away = false
+}: {
+    participant: Participant
+    person?: SocialPerson
+    name?: string
+    away?: boolean
+}) {
     const speaking = useIsSpeaking(participant)
     if (!person || name === undefined) return <MyFace speaking={speaking} />
-    return <Face person={person} name={name} speaking={speaking} muted={!participant.isMicrophoneEnabled} />
+    return <Face person={person} name={name} speaking={speaking} muted={!participant.isMicrophoneEnabled} away={away} />
 }
 
 /** Before the link (joining, after losing it): the two avatars, nothing live. */
 function People({ person, name }: { person: SocialPerson; name: string }) {
+    const away = useCallStore(otherAway)
     return (
         <div className='flex items-start' style={PEOPLE}>
             <MyFace speaking={false} />
-            <Face person={person} name={name} />
+            <Face person={person} name={name} away={away} />
         </div>
     )
 }
@@ -309,27 +432,30 @@ function MyFace({ speaking }: { speaking: boolean }) {
  * A person on the Stage (C-48): avatar 120 in a 148 frame (the ringing halo
  * 14 around it, or the `speaking-ring` 2 apart), the name under it (`body`
  * 600, one line cut at 240, its Tooltip the full name), `mic-off` 14 after it
- * when they muted.
+ * when they muted; away (reconnecting): the avatar dimmed 50 %, never ringed.
  */
 function Face({
     person,
     name,
     speaking = false,
     muted = false,
-    halo = false
+    halo = false,
+    away = false
 }: {
     person: SocialPerson
     name: string
     speaking?: boolean
     muted?: boolean
     halo?: boolean
+    away?: boolean
 }) {
     const { t } = useTranslation('social')
+    const ringed = speaking && !away
     return (
-        <div className='flex flex-col items-center gap-3'>
-            <span className='relative flex items-center justify-center' style={FRAME}>
+        <div className='flex flex-col items-center gap-3' data-away={away ? '' : undefined}>
+            <span className='relative flex items-center justify-center' style={away ? { ...FRAME, ...AWAY } : FRAME}>
                 {halo ? <CallHalo /> : null}
-                <span className='rounded-full' style={speaking ? SPEAKING : undefined}>
+                <span className='rounded-full' style={ringed ? SPEAKING : undefined}>
                     <PersonAvatar
                         person={person}
                         className='shrink-0'
@@ -350,7 +476,7 @@ function Face({
                         role='img'
                     />
                 ) : null}
-                {speaking ? <span className='sr-only'>{t('call.speaking', { name })}</span> : null}
+                {ringed ? <span className='sr-only'>{t('call.speaking', { name })}</span> : null}
             </span>
         </div>
     )

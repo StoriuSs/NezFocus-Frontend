@@ -9,7 +9,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { LIST_SHOWS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useToastArea, useToastFloat, type ToastEdges } from '@/hooks/useToastArea'
-import { useCallStore, type TabCall } from '../../call.store'
+import { otherAway, useCallStore, type TabCall } from '../../call.store'
 import {
     contentBox,
     keepCorner,
@@ -52,6 +52,7 @@ export default function CallMiniTile({ tab }: { tab: TabCall }) {
     const { t } = useTranslation('social')
     const navigate = useNavigate()
     const room = useCallStore((state) => state.room)
+    const away = useCallStore(otherAway)
     const { call } = tab
     const name = nameOf(call.user) ?? ''
     const edges = useToastArea(useShallow((state) => state))
@@ -160,10 +161,10 @@ export default function CallMiniTile({ tab }: { tab: TabCall }) {
         >
             {room ? (
                 <RoomContext.Provider value={room}>
-                    <LiveOther tab={tab} name={name} />
+                    <LiveOther tab={tab} name={name} away={away} />
                 </RoomContext.Provider>
             ) : (
-                <CallTile person={call.user} name={name} avatar={56} className='size-full' />
+                <CallTile person={call.user} name={name} avatar={56} className='size-full' away={away} />
             )}
             <button
                 type='button'
@@ -205,8 +206,17 @@ const sameContent = (a: Content, b: Content) =>
     a.contentBottom === b.contentBottom
 
 /** The other one in the call's room: their picture or avatar, their mic, whether they speak. */
-function LiveOther({ tab, name }: { tab: TabCall; name: string }) {
+function LiveOther({ tab, name, away }: { tab: TabCall; name: string; away: boolean }) {
     const other = useParticipants().find((one) => !one.isLocal)
-    if (!other) return <CallTile person={tab.call.user} name={name} avatar={56} className='size-full' />
-    return <LiveTile participant={other} person={tab.call.user} name={name} avatar={56} className='size-full' />
+    if (!other) return <CallTile person={tab.call.user} name={name} avatar={56} className='size-full' away={away} />
+    return (
+        <LiveTile
+            participant={other}
+            person={tab.call.user}
+            name={name}
+            avatar={56}
+            className='size-full'
+            away={away}
+        />
+    )
 }

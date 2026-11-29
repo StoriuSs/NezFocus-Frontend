@@ -10,6 +10,7 @@ class FakeRoom {
         this.fire('disconnected', 1)
     })
     startAudio = vi.fn(async () => undefined)
+    remoteParticipants = new Map<string, { identity: string; connectionQuality: string }>()
     localParticipant = {
         setMicrophoneEnabled: vi.fn(async (_on: boolean) => undefined),
         setCameraEnabled: vi.fn(async (_on: boolean) => undefined),
@@ -40,8 +41,12 @@ vi.mock('livekit-client', () => ({
         Disconnected: 'disconnected',
         LocalTrackUnpublished: 'localTrackUnpublished',
         TrackMuted: 'trackMuted',
-        ParticipantPermissionsChanged: 'participantPermissionsChanged'
+        ParticipantPermissionsChanged: 'participantPermissionsChanged',
+        ParticipantConnected: 'participantConnected',
+        ParticipantDisconnected: 'participantDisconnected',
+        ConnectionQualityChanged: 'connectionQualityChanged'
     },
+    ConnectionQuality: { Good: 'good', Lost: 'lost' },
     Track: { Kind: { Audio: 'audio', Video: 'video' }, Source: { ScreenShare: 'screen_share' } },
     DisconnectReason: { CLIENT_INITIATED: 1, DUPLICATE_IDENTITY: 2, PARTICIPANT_REMOVED: 4, ROOM_DELETED: 5 },
     MediaDeviceFailure: {
@@ -318,5 +323,43 @@ describe('the link to a LiveKit room (ARCHITECTURE §4)', () => {
         await link.leave()
         expect(FakeRoom.last.disconnect).toHaveBeenCalled()
         expect(left.onEnd).not.toHaveBeenCalled()
+    })
+
+    it('says when the others met in the link lose it or leave, and when they are back (09 DM-EDGE)', async () => {
+        const told = { ...events(), onOthersAway: vi.fn() }
+        await joinRoom('ws://lk', 'token', OFF, told)
+        const room = FakeRoom.last
+        // Nobody met yet: not away (the other one still joining).
+        room.fire('connectionQualityChanged', 'good', room.localParticipant)
+        expect(told.onOthersAway).not.toHaveBeenCalled()
+        const chi = { identity: 'chi', connectionQuality: 'good' }
+        room.remoteParticipants.set('chi', chi)
+        room.fire('participantConnected', chi)
+        expect(told.onOthersAway).not.toHaveBeenCalled()
+        chi.connectionQuality = 'lost'
+        room.fire('connectionQualityChanged', 'lost', chi)
+        expect(told.onOthersAway).toHaveBeenLastCalledWith(true)
+        chi.connectionQuality = 'good'
+        room.fire('connectionQualityChanged', 'good', chi)
+        expect(told.onOthersAway).toHaveBeenLastCalledWith(false)
+        // Gone (a closed tab, a reload): away until back.
+        room.remoteParticipants.delete('chi')
+        room.fire('participantDisconnected', chi)
+        expect(told.onOthersAway).toHaveBeenLastCalledWith(true)
+        room.remoteParticipants.set('chi', chi)
+        room.fire('participantConnected', chi)
+        expect(told.onOthersAway).toHaveBeenLastCalledWith(false)
+        expect(told.onOthersAway).toHaveBeenCalledTimes(4)
+    })
+
+    it('counts those already in the room as met (joining a call answered first)', async () => {
+        const told = { ...events(), onOthersAway: vi.fn() }
+        const joining = joinRoom('ws://lk', 'token', OFF, told)
+        FakeRoom.last.remoteParticipants.set('an', { identity: 'an', connectionQuality: 'good' })
+        await joining
+        const room = FakeRoom.last
+        room.remoteParticipants.clear()
+        room.fire('participantDisconnected', { identity: 'an' })
+        expect(told.onOthersAway).toHaveBeenLastCalledWith(true)
     })
 })

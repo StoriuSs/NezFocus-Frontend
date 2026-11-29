@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { MessageSquare, Pin, UserRound } from 'lucide-react'
+import { Info, MessageSquare, Pin, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/social'
+import { Banner } from '@/components/Banner'
 import { PageLoader } from '@/components/PageLoader'
 import { RightPanel, usePanel } from '@/components/shell/RightPanel'
 import { ShellContext } from '@/components/shell/shell-context'
@@ -18,6 +19,7 @@ import { useDmList } from '../api/useDms'
 import { useMyCall } from '../api/useMyCall'
 import { useCallStore } from '../call.store'
 import { CallButtons } from '../components/call/CallButtons'
+import { useCallElsewhere } from '../hooks/useCallElsewhere'
 import { useCallPanel } from '../hooks/useCallPanel'
 import { useCallPress } from '../hooks/useCallPress'
 import { useRelationships } from '../api/useRelationships'
@@ -200,6 +202,9 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
     const unread = onCall && !chatShown ? (readState?.unreadCount ?? 0) : 0
     // "Gọi lại" where a call may start: I may message them, online, no call of mine going on (09 S-CALL-01).
     const inCall = useMyCall((my) => my.current !== null).data ?? false
+    // A call with them held by another tab (09 DM-EDGE `other-tab`): said under the Header, no call page here.
+    const { current: accountCall, elsewhere } = useCallElsewhere()
+    const otherTab = elsewhere && accountCall?.dmId === dm.id
     const { call } = useCallPress()
     // The call's page gone with the focus in it (its result closed): to the composer, as the strip's going does.
     const hadCall = useRef(onCall)
@@ -432,6 +437,11 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                 </Suspense>
             ) : (
                 <div ref={chat} className='flex min-h-0 flex-1 flex-col'>
+                    {otherTab ? (
+                        <Banner variant='strip' icon={Info}>
+                            {t('call.otherTab', { name })}
+                        </Banner>
+                    ) : null}
                     {strip ? <FriendStrip kind={strip} name={name} offline={offline} moves={moves} /> : null}
                     {chatView}
                 </div>

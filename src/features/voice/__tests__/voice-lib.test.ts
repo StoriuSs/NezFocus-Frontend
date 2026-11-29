@@ -4,7 +4,7 @@ import { wasReloaded } from '@/lib/page-load'
 import { useOrderedPeople } from '../hooks/useOrderedPeople'
 import { gridOf, orderPeople, personName, seatsOf } from '../lib/people'
 import { forgetRoom, keepRoom, takeRoomToRejoin } from '../lib/rejoin'
-import { askMicrophone, closeCamera, openCamera, whenDeviceAllowed } from '../lib/devices'
+import { askMicrophone, closeCamera, deviceDenied, openCamera, whenDeviceAllowed } from '../lib/devices'
 import { canShareScreen, fitted, hiddenEnds, sharerOf } from '../lib/share'
 import type { RoomPerson } from '../types'
 import { chooseRoomView, useVoiceStore } from '../voice.store'
@@ -170,6 +170,22 @@ describe("the browser's microphone (S-MOD-04)", () => {
         expect(stop).toHaveBeenCalled()
         expect(await askMicrophone()).toBe('blocked')
         expect(await askMicrophone()).toBe('off')
+    })
+
+    it('reads whether the browser already blocks a device; not blocked where it cannot tell (D-255 7f)', async () => {
+        const query = vi
+            .fn()
+            .mockResolvedValueOnce({ state: 'denied' })
+            .mockResolvedValueOnce({ state: 'prompt' })
+            .mockRejectedValueOnce(new TypeError('microphone'))
+        Object.defineProperty(navigator, 'permissions', { value: { query }, configurable: true })
+        expect(await deviceDenied('mic')).toBe(true)
+        expect(query).toHaveBeenCalledWith({ name: 'microphone' })
+        expect(await deviceDenied('camera')).toBe(false)
+        expect(query).toHaveBeenLastCalledWith({ name: 'camera' })
+        expect(await deviceDenied('mic')).toBe(false)
+        Object.defineProperty(navigator, 'permissions', { value: undefined, configurable: true })
+        expect(await deviceDenied('mic')).toBe(false)
     })
 
     it('hears the browser allow it again, and stops hearing when asked', async () => {
