@@ -40,6 +40,7 @@ beforeEach(() => {
     studyApi.fetchStudyToday.mockResolvedValue({
         todaySeconds: 45 * 60,
         countedUntil: null,
+        sessionSeconds: null,
         streak: 6,
         readAt: '2026-11-22T14:47:18.000Z'
     })
@@ -151,6 +152,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 14 * 60,
             countedUntil: '2026-11-22T14:47:00.000Z',
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:47:18.000Z'
         })
@@ -177,6 +179,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 14 * 60,
             countedUntil: '2026-11-22T14:47:00.000Z',
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:47:18.000Z'
         })
@@ -198,6 +201,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
             client.setQueryData(studyKeys.today(), {
                 todaySeconds: 14 * 60 + 70,
                 countedUntil: '2026-11-22T14:48:10.000Z',
+                sessionSeconds: null,
                 streak: 6,
                 readAt: '2026-11-22T14:48:10.000Z'
             })
@@ -219,6 +223,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 14 * 60,
             countedUntil: null,
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:47:18.000Z'
         })
@@ -231,6 +236,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
             client.setQueryData(studyKeys.today(), {
                 todaySeconds: 16 * 60,
                 countedUntil: '2026-11-22T14:47:00.000Z',
+                sessionSeconds: null,
                 streak: 6,
                 readAt: '2026-11-22T14:47:18.000Z'
             })
@@ -246,6 +252,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
             client.setQueryData(studyKeys.today(), {
                 todaySeconds: 0,
                 countedUntil: null,
+                sessionSeconds: null,
                 streak: 6,
                 readAt: '2026-11-22T14:47:18.000Z'
             })
@@ -255,6 +262,7 @@ describe('the streak toast as today reaches 15 minutes (07 streak-reached, STUDY
             client.setQueryData(studyKeys.today(), {
                 todaySeconds: 950,
                 countedUntil: null,
+                sessionSeconds: null,
                 streak: 7,
                 readAt: '2026-11-22T14:47:18.000Z'
             })
@@ -274,6 +282,7 @@ describe("one's day read on joining (useStudyToday, D-232)", () => {
         const opened = {
             todaySeconds: 840,
             countedUntil: '2026-11-22T14:48:00.000Z',
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:48:00.000Z'
         }
@@ -281,17 +290,30 @@ describe("one's day read on joining (useStudyToday, D-232)", () => {
             client.setQueryData(studyKeys.today(), opened)
         })
         await act(async () => {
-            answer({ todaySeconds: 840, countedUntil: null, streak: 5, readAt: '2026-11-22T14:47:59.000Z' })
+            answer({
+                todaySeconds: 840,
+                countedUntil: null,
+                sessionSeconds: null,
+                streak: 5,
+                readAt: '2026-11-22T14:47:59.000Z'
+            })
         })
         await waitFor(() => expect(result.current.isFetching).toBe(false))
         expect(result.current.data).toEqual(opened)
     })
 
     it('takes a GET read later than what is held', async () => {
-        const later = { todaySeconds: 900, countedUntil: null, streak: 6, readAt: '2026-11-22T14:50:00.000Z' }
+        const later = {
+            todaySeconds: 900,
+            countedUntil: null,
+            sessionSeconds: null,
+            streak: 6,
+            readAt: '2026-11-22T14:50:00.000Z'
+        }
         client.setQueryData(studyKeys.today(), {
             todaySeconds: 840,
             countedUntil: null,
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:48:00.000Z'
         })

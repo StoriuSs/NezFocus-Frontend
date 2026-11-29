@@ -22,14 +22,17 @@ import {
     CallDockSlot,
     CallTileSlot,
     CallWatch,
+    callForRooms,
     connectChatLinks,
     connectRoomLookup,
     friendsPath,
     relationshipsQuery,
     useDms,
+    useLeaveForCall,
     useRelationships
 } from '@/features/social'
 import { connectBlockList, connectProfilePopover, ProfileDialogs } from '@/features/users'
+import { connectActiveCall, useCallYield } from '@/features/voice'
 import { useConnectionBanner, useRealtimeConnection } from '@/features/realtime'
 import { useDmUnread, useMentionTotal } from '@/features/messaging'
 import {
@@ -69,6 +72,10 @@ const RemovedDialog = lazy(() => import('@/features/servers/components/membershi
 const HostLeaveDialog = lazy(() => import('@/features/study/components/HostLeaveDialog'))
 // "… và dừng học một mình?" before a room's session ends one's Solo (08 S-STUDY-02, D-103), the same way.
 const SoloYieldDialog = lazy(() => import('@/features/study/components/SoloYieldDialog'))
+// "Vào {room}?" before joining a room ends the account's call, and "Gọi cho {Tuấn}?" before a call
+// takes this tab out of its room (09 S-CALL-01, VC-02, D-255 7), the same way.
+const CallYieldDialog = lazy(() => import('@/features/voice/components/CallYieldDialog'))
+const LeaveForCallDialog = lazy(() => import('@/features/social/components/call/LeaveForCallDialog'))
 // A task's detail on any page with `?task=` (05 Q6, S-TASK-02), loaded the first time one opens.
 const TaskDetailRoute = lazy(() => import('@/features/servers/components/TaskDetailRoute'))
 
@@ -84,6 +91,9 @@ connectBlockList({ query: relationshipsQuery, path: friendsPath('blocked') })
 connectChatLinks(useChatLinks)
 // Someone's activity line (social) names the room they are in when one sees it (D-252): servers answers.
 connectRoomLookup(useRoomLookup)
+// Joining a room (voice) while the account is in a call (social) asks first and ends the call (D-255 7):
+// social answers what the call is, which voice cannot import.
+connectActiveCall(callForRooms)
 // Someone's avatar or name opens their profile popover (D-253): its body is the servers
 // feature's (roles, moderation), opened from features that cannot import it, through users.
 // Loaded the first time one opens, so the first download does not carry it.
@@ -118,6 +128,8 @@ export default function AppShell() {
     const removed = useServerRemovals((state) => state.queue.length > 0)
     const askingHost = useHostLeave((state) => state.asking !== null)
     const askingSoloYield = useSoloYield((state) => state.asking !== null)
+    const askingCallYield = useCallYield((state) => state.asking !== null)
+    const askingLeaveForCall = useLeaveForCall((state) => state.asking !== null)
     const joinedSessionId = useJoinedSession()?.id ?? null
     const [params, setParams] = useSearchParams()
     const openTask = params.get('task')
@@ -276,6 +288,16 @@ export default function AppShell() {
             {askingSoloYield ? (
                 <Suspense fallback={null}>
                     <SoloYieldDialog />
+                </Suspense>
+            ) : null}
+            {askingCallYield ? (
+                <Suspense fallback={null}>
+                    <CallYieldDialog />
+                </Suspense>
+            ) : null}
+            {askingLeaveForCall ? (
+                <Suspense fallback={null}>
+                    <LeaveForCallDialog />
                 </Suspense>
             ) : null}
             {removed ? (

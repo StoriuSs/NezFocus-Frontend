@@ -13,6 +13,7 @@ vi.mock('@/features/study/api/study.api', () => ({
     fetchStudyToday: async () => ({
         todaySeconds: 0,
         countedUntil: null,
+        sessionSeconds: null,
         streak: 0,
         readAt: '2026-11-22T14:47:18.000Z'
     })

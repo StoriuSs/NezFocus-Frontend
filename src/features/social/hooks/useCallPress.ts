@@ -4,21 +4,26 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import '@/i18n/social'
+import { useVoiceStore } from '@/features/voice'
 import { getApiErrorType } from '@/lib/api-error'
 import { notifyMutationError } from '@/lib/query-client'
 import { useOpenDm } from '../api/useDmActions'
 import { socialKeys } from '../api/keys'
 import { useStartCall } from '../api/useStartCall'
 import { useCallStore } from '../call.store'
+import { useLeaveForCall } from '../leave-for-call.store'
 import { answerCall, placeCall, type CallPress } from '../lib/call-session'
 import { dmWith } from '../lib/dm-list'
+import { nameOf } from '../lib/friends-list'
 import { dmPath, isDmPage } from '../lib/paths'
 import type { Call, Dm } from '../types'
 
 /**
  * Pressing Call or Answer, wherever it is (the DM's Header, ⋯ of a friend's
  * row, "Gọi lại", the incoming card): the call's page is the DM's
- * (09 S-CALL-01: no URL of its own), so it opens; refused, a Toast says why:
+ * (09 S-CALL-01: no URL of its own), so it opens. Calling from a room asks
+ * first, "Gọi cho {Tuấn}?" (`leave-room-confirm`, VC-02; answering asks
+ * nothing: the card says the room is left). Refused, a Toast says why:
  * the mic blocked (D-36; its Popover comes with L9c), the one line of
  * CANNOT_MESSAGE_USER (D-23), in a call already, or the usual failure.
  */
@@ -54,28 +59,38 @@ export function useCallPress() {
         [t]
     )
 
-    /** Calls the other one of a DM, its page opening. */
+    const askLeave = useLeaveForCall((state) => state.ask)
+    /** Calls the other one of a DM, its page opening; from a room, once "Rời phòng và gọi" is pressed. */
     const call = useCallback(
-        async (dmId: string, video: boolean) => {
-            // To its page as this tab holds it: the dock and the floating tile never show here meanwhile.
-            const { press, error } = await placeCall(
-                video,
-                () => start({ dmId, video }),
-                () => toDm(dmId)
-            )
-            if (press !== 'ok') said(press, error, false)
+        /** `name`: whom, when the caller knows it better than my list of DMs (not read yet, a DM just opened). */
+        async (dmId: string, video: boolean, name?: string) => {
+            const place = async () => {
+                // To its page as this tab holds it: the dock and the floating tile never show here meanwhile.
+                const { press, error } = await placeCall(
+                    video,
+                    () => start({ dmId, video }),
+                    () => toDm(dmId)
+                )
+                if (press !== 'ok') said(press, error, false)
+            }
+            // In a room, and no call already (that one says so): asked first, the room left as the call starts.
+            if (useVoiceStore.getState().call && !useCallStore.getState().current) {
+                const dm = client.getQueryData<readonly Dm[]>(socialKeys.dms())?.find((one) => one.id === dmId)
+                return askLeave({ name: name ?? (dm ? (nameOf(dm.user) ?? '') : ''), confirm: () => void place() })
+            }
+            await place()
         },
-        [toDm, said, start]
+        [toDm, said, start, client, askLeave]
     )
 
     /** Calls a person (⋯ of a friend's row): their DM, opened first when my list does not hold it. */
     const callPerson = useCallback(
         async (userId: string, video: boolean) => {
             const held = dmWith(client.getQueryData<readonly Dm[]>(socialKeys.dms()), userId)
-            if (held) return call(held.id, video)
+            if (held) return call(held.id, video, nameOf(held.user) ?? '')
             try {
                 const dm = await openDm(userId)
-                await call(dm.id, video)
+                await call(dm.id, video, nameOf(dm.user) ?? '')
             } catch (error) {
                 if (getApiErrorType(error) === 'CANNOT_MESSAGE_USER') toast.error(t('call.toasts.cannotCall'))
                 else notifyMutationError(error)

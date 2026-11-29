@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import '@/i18n/voice'
 import { asksBeforeLeaving, hearSessionLeft, useHostLeave } from '@/features/study'
 import { useProfile } from '@/features/users'
+import { joinAfterCall } from '../lib/active-call'
 import { joinRoom, leaveRoom } from '../lib/session'
 import { useVoiceStore } from '../voice.store'
 import type { VoiceRoom } from '../types'
@@ -57,10 +58,15 @@ export function useLeaveRoom(room: LeftRoom): () => void {
                     label: t('room.joinAgain'),
                     onClick: () => {
                         closed()
-                        void joinRoom({ serverId, channelId, name }).then((joined) => {
-                            if (joined) return
-                            const refused = useVoiceStore.getState().problem?.kind === 'refused'
-                            toast(t(refused ? 'preview.noConnect' : 'preview.joinError'), { id: 'voice-join-failed' })
+                        // In a call meanwhile: asked first, as the preview page asks (D-255 7).
+                        joinAfterCall(name, () => {
+                            void joinRoom({ serverId, channelId, name }).then((joined) => {
+                                if (joined) return
+                                const refused = useVoiceStore.getState().problem?.kind === 'refused'
+                                toast(t(refused ? 'preview.noConnect' : 'preview.joinError'), {
+                                    id: 'voice-join-failed'
+                                })
+                            })
                         })
                     }
                 }

@@ -47,3 +47,38 @@ describe('A Select in a Dialog', () => {
         expect(document.body.style.pointerEvents).not.toBe('none')
     })
 })
+
+describe('A layer over dialogs (the incoming call card, D-255 7d)', () => {
+    function OverDialog() {
+        const [open, setOpen] = useState(true)
+        const [pressed, setPressed] = useState(0)
+        return (
+            <>
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogContent>
+                        <DialogTitle>Đổi chu kỳ</DialogTitle>
+                        <DialogDescription>Pha hiện tại sẽ bắt đầu lại.</DialogDescription>
+                    </DialogContent>
+                </Dialog>
+                <section aria-label='Cuộc gọi đến' data-over-dialogs='' style={{ pointerEvents: 'auto' }}>
+                    <button type='button' onClick={() => setPressed((n) => n + 1)}>
+                        Từ chối · {pressed}
+                    </button>
+                </section>
+                <p style={{ pointerEvents: 'auto' }}>Ngoài</p>
+            </>
+        )
+    }
+
+    it('is pressed with the dialog left open; a press elsewhere still closes it', async () => {
+        const user = userEvent.setup()
+        render(<OverDialog />)
+        // By text: the modal hides what is outside it from the accessibility tree (Tab stays in the dialog, D-255 7d).
+        await user.click(screen.getByText('Từ chối · 0'))
+        expect(screen.getByText('Từ chối · 1')).toBeInTheDocument()
+        expect(screen.getByRole('dialog', { name: 'Đổi chu kỳ' })).toBeInTheDocument()
+
+        await user.click(screen.getByText('Ngoài'))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+})

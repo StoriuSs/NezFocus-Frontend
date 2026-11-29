@@ -3,9 +3,9 @@ import '@/i18n/notifications'
 import { plainMessage, type MentionWords } from '@/features/messaging'
 import type { InboxPlace, InboxPlaces, Notification } from '../types'
 import { dueDate, timeoutEnd } from './inbox-time'
-import { isFriendItem, isRemoval, isServerItem, isTaskItem } from './notification-kinds'
+import { isCallItem, isFriendItem, isRemoval, isServerItem, isTaskItem } from './notification-kinds'
 
-export { isFriendItem, isRemoval, isServerItem, isTaskItem }
+export { isCallItem, isFriendItem, isRemoval, isServerItem, isTaskItem }
 
 /** What a row says (C-29): its title, the message's words, and where it is. */
 export interface NotificationText {
@@ -155,13 +155,28 @@ function friendWords(item: Notification, t: TFunction<'notifications'>, accepted
 }
 
 /**
+ * The words of a missed call (06 › Nội dung chữ): from whom, and whether it
+ * was a voice or a video call, kept as the item was made (D-255 3). No
+ * "Gọi lại" here: it is the DM's call message's (06).
+ */
+function callWords(item: Notification, t: TFunction<'notifications'>): NotificationText {
+    return {
+        title: t('row.missedCall', { name: actorName(item, t) }),
+        content: t(item.call?.video ? 'row.videoCall' : 'row.voiceCall'),
+        source: null,
+        place: null
+    }
+}
+
+/**
  * The words of an item (06 › Nội dung chữ): a mention, a reply, a task item,
- * a server item, a friend item; `accepted`, a request accepted in this
+ * a server item, a friend item, a missed call; `accepted`, a request accepted in this
  * opening of the inbox (D-248).
  */
 export function notificationText(item: Notification, sources: TextSources, accepted = false): NotificationText {
     const { t, places } = sources
     if (isFriendItem(item)) return friendWords(item, t, accepted)
+    if (isCallItem(item)) return callWords(item, t)
     if (isServerItem(item))
         return {
             ...serverWords(item, sources),

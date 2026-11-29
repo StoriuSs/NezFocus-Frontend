@@ -101,6 +101,7 @@ beforeEach(() => {
     studyApi.fetchStudyToday.mockResolvedValue({
         todaySeconds: 45 * 60,
         countedUntil: null,
+        sessionSeconds: null,
         streak: 6,
         readAt: '2026-11-22T14:47:18.000Z'
     })
@@ -263,6 +264,7 @@ describe('A session running (07 S-ROOM-02)', () => {
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 20 * 60,
             countedUntil: '2026-11-22T14:47:00.000Z',
+            sessionSeconds: null,
             streak: 6,
             readAt: '2026-11-22T14:47:18.000Z'
         })
@@ -275,6 +277,7 @@ describe('A session running (07 S-ROOM-02)', () => {
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 20 * 60,
             countedUntil: '2026-11-22T14:30:00.000Z',
+            sessionSeconds: null,
             streak: 6,
             readAt: '2026-11-22T14:47:18.000Z'
         })
@@ -287,6 +290,7 @@ describe('A session running (07 S-ROOM-02)', () => {
         studyApi.fetchStudyToday.mockResolvedValue({
             todaySeconds: 40,
             countedUntil: null,
+            sessionSeconds: null,
             streak: 0,
             readAt: '2026-11-22T14:47:18.000Z'
         })

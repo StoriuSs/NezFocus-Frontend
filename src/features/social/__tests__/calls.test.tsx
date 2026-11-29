@@ -9,6 +9,7 @@ import i18n from '@/i18n'
 import { ShellContext } from '@/components/shell/shell-context'
 import { ShellPage } from '@/components/shell/ShellPage'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { userKeys } from '@/features/users'
 import { flushBeforeSignOut } from '@/lib/before-sign-out'
 import { expectNoA11yViolations } from '@/test/a11y'
@@ -28,6 +29,14 @@ vi.mock('../api/calls.api', () => callsApi)
 vi.mock('../api/social.api', () => ({ fetchRelationships: vi.fn(async (): Promise<Relationship[]> => []) }))
 const dmsApi = { fetchDms: vi.fn<() => Promise<Dm[]>>(), openDm: vi.fn(), closeDm: vi.fn() }
 vi.mock('../api/dms.api', () => dmsApi)
+const studyApi = {
+    fetchStudyToday: vi.fn(),
+    fetchNextHost: vi.fn<(sessionId: string) => Promise<{ id: string; displayName: string | null } | null>>()
+}
+vi.mock('@/features/study/api/study.api', async (original) => ({
+    ...(await original<typeof import('@/features/study/api/study.api')>()),
+    ...studyApi
+}))
 vi.mock('@/features/messaging/api/messages.api', () => ({
     fetchMessages: vi.fn(async () => ({ items: [], hasMoreBefore: false, hasMoreAfter: false })),
     sendMessage: vi.fn()
@@ -115,13 +124,17 @@ const { emitRealtimeEvent } = await import('@/features/realtime/lib/realtime-eve
 const { useVoiceStore } = await import('@/features/voice')
 const { connectChatLinks } = await import('../lib/chat-links')
 const { connectRoomLookup } = await import('../lib/room-lookup')
+const { default: LeaveForCallDialog } = await import('../components/call/LeaveForCallDialog')
+const { callForRooms } = await import('../lib/call-session')
 
 connectChatLinks(() => ({
     readLink: () => null,
     channel: () => ({ kind: 'hidden' }),
     server: (serverId: string, name: string) => ({ name, iconUrl: null, initials: 'S', path: `/channels/${serverId}` })
 }))
-connectRoomLookup(() => ({ roomOf: () => null }))
+/** The room my servers say I am in (D-252): its session for "31 phút đã học được giữ" (D-255 7b). */
+let myRoom: import('../lib/room-lookup').SeenRoom | null = null
+connectRoomLookup(() => ({ roomOf: (userId: string) => (userId === 'an' ? myRoom : null) }))
 
 const BINH = { id: 'binh', username: 'binh.tran', displayName: 'Bình', avatarUrl: null }
 const CHI = { id: 'chi', username: 'chi.le', displayName: 'Chi', avatarUrl: null }
@@ -165,6 +178,7 @@ function Shell() {
             <CallDockSlot shape='strip' />
             <CallTileSlot />
             <CallWatch />
+            <LeaveForCallDialog />
         </>
     )
 }
@@ -181,7 +195,20 @@ function renderAt(at: string, before: string[] = []) {
                     { path: '/friends', element: <Friends /> },
                     { path: '/dm/:dmId', element: <DirectMessage /> },
                     { path: '/dm/:dmId/:messageId', element: <DirectMessage /> },
-                    { path: '/study', element: <ShellPage title='Học'>{null}</ShellPage> }
+                    { path: '/study', element: <ShellPage title='Học'>{null}</ShellPage> },
+                    {
+                        path: '/cycle',
+                        element: (
+                            <ShellPage title='Học'>
+                                <Dialog defaultOpen>
+                                    <DialogContent>
+                                        <DialogTitle>Đổi chu kỳ</DialogTitle>
+                                        <DialogDescription>Pha hiện tại sẽ bắt đầu lại.</DialogDescription>
+                                    </DialogContent>
+                                </Dialog>
+                            </ShellPage>
+                        )
+                    }
                 ]
             }
         ],
@@ -227,6 +254,9 @@ beforeEach(async () => {
     pinsApi.fetchPins.mockResolvedValue([])
     localStorage.clear()
     document.title = 'NezFocus'
+    myRoom = null
+    studyApi.fetchStudyToday.mockReset()
+    studyApi.fetchNextHost.mockReset()
 })
 afterEach(() => {
     act(() => void toast.dismiss())
@@ -586,6 +616,7 @@ describe('Thứ tự event và lệnh (rà L9a)', () => {
         try {
             renderAt('/dm/dm-binh')
             await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+            await userEvent.click(await screen.findByRole('button', { name: 'Rời phòng và gọi' }))
             expect(await within(await stage()).findByText('Bình đang bận')).toBeVisible()
             expect(voiceSession.leaveRoom).not.toHaveBeenCalled()
         } finally {
@@ -919,5 +950,231 @@ describe('Rà L9b: panel, Nghe thất bại, a11y', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'Thu nhỏ cuộc gọi' }))
         await screen.findByRole('button', { name: 'Mở cuộc gọi với Bình' })
         await expectNoA11yViolations()
+    })
+})
+
+describe('Gọi khi đang ở phòng, vào phòng khi đang gọi (VC-02, D-255 7)', () => {
+    const inRoom = () =>
+        useVoiceStore.setState({
+            call: { serverId: 's1', channelId: 'v1', name: 'Phòng học im lặng', phase: 'connected' }
+        })
+    /** A paused session of my room, me its Host: 1860 seconds counted (31 minutes), nothing running. */
+    const hostedSession = () => {
+        myRoom = {
+            name: 'Phòng học im lặng',
+            isStudyRoom: true,
+            session: {
+                id: 'ss1',
+                hostId: 'an',
+                status: 'paused',
+                phase: 'focus',
+                stretchStartedAt: null,
+                phaseEndsAt: null
+            } as unknown as import('@/features/study').RoomSession
+        }
+        studyApi.fetchStudyToday.mockResolvedValue({
+            todaySeconds: 2700,
+            countedUntil: '2026-11-29T14:00:00.000Z',
+            sessionSeconds: 1860,
+            streak: 6,
+            readAt: '2026-11-29T14:00:00.000Z'
+        })
+        studyApi.fetchNextHost.mockResolvedValue({ id: 'chi', displayName: 'Chi' })
+    }
+    afterEach(() => useVoiceStore.setState({ call: null }))
+
+    it('asks before calling from a room: Hủy calls no one and stays; the room is left with no Toast once confirmed', async () => {
+        inRoom()
+        devices.askMicrophone.mockClear()
+        voiceSession.leaveRoom.mockClear()
+        callsApi.startCall.mockResolvedValue(call('c1', 'ringing'))
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+
+        const dialog = await screen.findByRole('dialog', { name: 'Gọi cho Bình?' })
+        // A voice room with no session: only the room (09 › Rời phòng để gọi).
+        expect(within(dialog).getByText('Bạn sẽ rời Phòng học im lặng.')).toBeVisible()
+        expect(devices.askMicrophone).not.toHaveBeenCalled()
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(callsApi.startCall).not.toHaveBeenCalled()
+        expect(voiceSession.leaveRoom).not.toHaveBeenCalled()
+
+        await userEvent.click(screen.getByRole('button', { name: 'Gọi thoại' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Rời phòng và gọi' }))
+        expect(await within(await stage()).findByText('Đang gọi…')).toBeVisible()
+        expect(voiceSession.leaveRoom).toHaveBeenCalled()
+        expect(screen.queryByText(/Đã rời/)).not.toBeInTheDocument()
+    })
+
+    it('names whom it calls from the Friends page though my DMs are not read yet (rà L9c1)', async () => {
+        inRoom()
+        const { fetchRelationships } = await import('../api/social.api')
+        vi.mocked(fetchRelationships).mockResolvedValue([
+            {
+                type: 'friend',
+                since: '2026-10-01T00:00:00.000Z',
+                presence: 'online',
+                activity: null,
+                note: null,
+                user: CHI
+            }
+        ])
+        dmsApi.fetchDms.mockReturnValue(new Promise(() => undefined))
+        dmsApi.openDm.mockResolvedValue(dm('dm-chi', CHI))
+        renderAt('/friends?tab=all')
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Thêm: Chi' }))
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Gọi thoại' }))
+
+        expect(await screen.findByRole('dialog', { name: 'Gọi cho Chi?' })).toBeVisible()
+    })
+
+    it('says the minutes studied in the session, and the next Host to its Host', async () => {
+        inRoom()
+        hostedSession()
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi video' }))
+
+        const dialog = await screen.findByRole('dialog', { name: 'Gọi cho Bình?' })
+        expect(
+            await within(dialog).findByText(
+                'Bạn sẽ rời Phòng học im lặng. 31 phút đã học được giữ nguyên. Chi sẽ điều khiển phiên học.'
+            )
+        ).toBeVisible()
+        expect(studyApi.fetchNextHost).toHaveBeenCalledWith('ss1')
+        await expectNoA11yViolations(dialog)
+    })
+
+    it('tells the Host leaving that no one will control the session, on the question and the card (D-255 7e)', async () => {
+        inRoom()
+        hostedSession()
+        studyApi.fetchNextHost.mockResolvedValue(null)
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        const dialog = await screen.findByRole('dialog', { name: 'Gọi cho Bình?' })
+        expect(
+            await within(dialog).findByText(
+                'Bạn sẽ rời Phòng học im lặng. 31 phút đã học được giữ nguyên. Phiên học vẫn chạy nhưng chưa có người điều khiển.'
+            )
+        ).toBeVisible()
+        await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+        expect(
+            await within(card).findByText(
+                'Nghe máy sẽ rời Phòng học im lặng · 31 phút đã học được giữ · phiên học chưa có người điều khiển'
+            )
+        ).toBeVisible()
+    })
+
+    it('says nothing of the next Host while it cannot be read', async () => {
+        inRoom()
+        hostedSession()
+        studyApi.fetchNextHost.mockRejectedValue(new Error('offline'))
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        const dialog = await screen.findByRole('dialog', { name: 'Gọi cho Bình?' })
+        expect(
+            await within(dialog).findByText('Bạn sẽ rời Phòng học im lặng. 31 phút đã học được giữ nguyên.')
+        ).toBeVisible()
+        await waitFor(() => expect(studyApi.fetchNextHost).toHaveBeenCalled())
+        expect(within(dialog).queryByText(/điều khiển/)).not.toBeInTheDocument()
+    })
+
+    it('closes the question, calling no one, once out of the room meanwhile', async () => {
+        inRoom()
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        await screen.findByRole('dialog', { name: 'Gọi cho Bình?' })
+
+        act(() => useVoiceStore.setState({ call: null }))
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(callsApi.startCall).not.toHaveBeenCalled()
+    })
+
+    it('takes a press over an open dialog, the dialog left open (D-255 7d)', async () => {
+        callsApi.declineCall.mockResolvedValue(call('c1', 'declined', false))
+        renderAt('/cycle')
+        await screen.findByRole('dialog', { name: 'Đổi chu kỳ' })
+        await settled()
+        heard('call.ringing', call('c1', 'ringing', false))
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Từ chối' }))
+
+        expect(callsApi.declineCall).toHaveBeenCalledWith('c1')
+        expect(screen.getByRole('dialog', { name: 'Đổi chu kỳ' })).toBeInTheDocument()
+    })
+
+    it('asks nothing out of a room, and reads neither the day nor the next Host', async () => {
+        callsApi.startCall.mockResolvedValue(call('c1', 'ringing'))
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        expect(await within(await stage()).findByText('Đang gọi…')).toBeVisible()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(studyApi.fetchStudyToday).not.toHaveBeenCalled()
+        expect(studyApi.fetchNextHost).not.toHaveBeenCalled()
+    })
+
+    it('tells on the incoming card that answering leaves the room, Nghe named Rời phòng và nghe', async () => {
+        inRoom()
+        hostedSession()
+        renderAt('/study')
+        await settled()
+        heard('call.ringing', call('c1', 'ringing', false))
+
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+        expect(
+            await within(card).findByText(
+                'Nghe máy sẽ rời Phòng học im lặng · 31 phút đã học được giữ · Chi sẽ điều khiển phiên học'
+            )
+        ).toBeVisible()
+        expect(within(card).getByRole('button', { name: 'Rời phòng và nghe' })).toBeVisible()
+        // Its name under it on two lines (C-49).
+        expect(within(card).getByText(/Rời phòng/, { selector: 'span' }).innerHTML).toBe('Rời phòng<br>và nghe')
+        expect(within(card).queryByRole('button', { name: 'Nghe' })).not.toBeInTheDocument()
+    })
+
+    it('shows no room line on a card out of a room', async () => {
+        renderAt('/study')
+        await settled()
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+        expect(within(card).getByRole('button', { name: 'Nghe' })).toBeVisible()
+        expect(within(card).queryByText(/Nghe máy sẽ rời/)).not.toBeInTheDocument()
+    })
+
+    it('answers voice about the account call: this tab ringing out, or another tab in one; none ringing to me', async () => {
+        const { client } = renderAt('/study')
+        await settled()
+        expect(callForRooms.current()).toBeNull()
+
+        // Another tab's call, as GET /me/call holds it: ended by the API, its tab hearing call.ended.
+        act(() => void client.setQueryData<MyCall>(['social', 'call'], { current: call('c9', 'active'), incoming: [] }))
+        expect(callForRooms.current()).toEqual({ name: 'Bình' })
+        callsApi.endCall.mockResolvedValue(call('c9', 'ended'))
+        await act(() => callForRooms.end())
+        expect(callsApi.endCall).toHaveBeenCalledWith('c9')
+        expect(callForRooms.current()).toBeNull()
+
+        // Ringing to me is no call of mine yet.
+        heard('call.ringing', call('c2', 'ringing', false, { user: CHI }))
+        expect(callForRooms.current()).toBeNull()
+    })
+
+    it('hangs up this tab’s own call when voice ends it', async () => {
+        callsApi.startCall.mockResolvedValue(call('c1', 'ringing'))
+        callsApi.endCall.mockResolvedValue(call('c1', 'missed', true, { endReason: 'cancelled' }))
+        renderAt('/dm/dm-binh')
+        await userEvent.click(await screen.findByRole('button', { name: 'Gọi thoại' }))
+        await within(await stage()).findByText('Đang gọi…')
+        expect(callForRooms.current()).toEqual({ name: 'Bình' })
+
+        await act(() => callForRooms.end())
+
+        expect(callsApi.endCall).toHaveBeenCalledWith('c1')
+        await waitFor(() => expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).not.toBeInTheDocument())
     })
 })

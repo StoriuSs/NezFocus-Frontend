@@ -50,6 +50,7 @@ const week = (more: Partial<StudyWeek> = {}): StudyWeek => ({
 const today = (more: Partial<StudyToday> = {}): StudyToday => ({
     todaySeconds: 14 * MIN,
     countedUntil: null,
+    sessionSeconds: null,
     streak: 5,
     readAt: READ_AT,
     ...more

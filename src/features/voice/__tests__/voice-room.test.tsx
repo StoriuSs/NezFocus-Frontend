@@ -111,6 +111,8 @@ const { roomSessionOf } = await import('@/features/study')
 const { default: InRoomDock } = await import('../components/InRoomDock')
 const { useVoiceSession, MOVED_WINDOW_MS } = await import('../hooks/useVoiceSession')
 const { resetSession, joinRoom, switchCamera, switchMic } = await import('../lib/session')
+const { connectActiveCall } = await import('../lib/active-call')
+const { useCallYield } = await import('../call-yield.store')
 const { keepRoom, resetRejoin } = await import('../lib/rejoin')
 const { useVoiceStore } = await import('../voice.store')
 
@@ -312,6 +314,31 @@ describe("a voice room's preview page (S-ROOM-01 voice-preview)", () => {
         expect(await screen.findByRole('button', { name: 'Leave room' })).toBeVisible()
     })
 
+    it('asks before joining while the account is in a call, and joins once it is ended (D-255 7)', async () => {
+        const order: string[] = []
+        connectActiveCall({
+            current: () => ({ name: 'Chi' }),
+            end: async () => void order.push('end')
+        })
+        voiceApi.requestVoiceToken.mockImplementation(async () => {
+            order.push('join')
+            return { token: 'token', url: 'ws://lk' }
+        })
+        try {
+            show(room())
+            await userEvent.click(screen.getByRole('button', { name: 'Join room' }))
+            expect(voiceApi.requestVoiceToken).not.toHaveBeenCalled()
+            expect(useCallYield.getState().asking).toMatchObject({ room: 'Phòng thảo luận nhóm', name: 'Chi' })
+
+            await act(async () => useCallYield.getState().asking!.confirm())
+
+            await waitFor(() => expect(order).toEqual(['end', 'join']))
+        } finally {
+            connectActiveCall({ current: () => null, end: async () => undefined })
+            useCallYield.setState({ asking: null })
+        }
+    })
+
     it('says a join failed, neutral, under the buttons (join-error)', async () => {
         voiceApi.requestVoiceToken.mockRejectedValueOnce(apiError(503, 'SERVICE_UNAVAILABLE_ERROR'))
         show(room())
@@ -494,6 +521,43 @@ describe("a study room's preview page (S-ROOM-01 session-running, idle, C-18)", 
         await userEvent.click(await screen.findByRole('button', { name: 'Join room' }, LAZY))
         expect(useSoloYield.getState().asking).toBeNull()
         await waitFor(() => expect(voiceApi.requestVoiceToken).toHaveBeenCalledWith('quiet'))
+    })
+
+    it('asks about the Solo before the call: staying keeps the call, the call is ended only last (D-255 7, rà L9c1)', async () => {
+        const { useSoloYield } = await import('@/features/study')
+        const end = vi.fn(async () => undefined)
+        connectActiveCall({ current: () => ({ name: 'Chi' }), end })
+        try {
+            client.setQueryData(studyKeys.solo(), {
+                session: solo(),
+                startCycle: { focus: 50, shortBreak: 10, longBreak: null, longBreakEvery: null }
+            })
+            noteServerTime(studySession().serverTime)
+            const session = roomSessionOf(studySession({ channelId: 'quiet', hostId: 'binh' }))
+            show(studyRoom({ session, people: [TUAN, BINH] }))
+            await userEvent.click(await screen.findByRole('button', { name: 'Join room' }, LAZY))
+
+            // The Solo first; staying ends nothing.
+            expect(useSoloYield.getState().asking).toMatchObject({ kind: 'join' })
+            expect(useCallYield.getState().asking).toBeNull()
+            act(() => useSoloYield.setState({ asking: null }))
+            expect(end).not.toHaveBeenCalled()
+
+            await userEvent.click(screen.getByRole('button', { name: 'Join room' }))
+            await act(async () => useSoloYield.getState().asking!.confirm())
+            // Then the call, the step there is no way back from, right before joining.
+            expect(useCallYield.getState().asking).toMatchObject({ name: 'Chi' })
+            expect(end).not.toHaveBeenCalled()
+            await act(async () => useCallYield.getState().asking!.confirm())
+            expect(end).toHaveBeenCalled()
+            await waitFor(() => expect(voiceApi.requestVoiceToken).toHaveBeenCalledWith('quiet'))
+        } finally {
+            connectActiveCall({ current: () => null, end: async () => undefined })
+            act(() => {
+                useSoloYield.setState({ asking: null })
+                useCallYield.setState({ asking: null })
+            })
+        }
     })
 
     it('says no one controls it, or only who is on a break', async () => {

@@ -189,7 +189,25 @@
             "announceVideo": "{{name}} is calling, video call",
             "decline": "Decline",
             "accept": "Answer",
-            "acceptVideo": "Answer with video"
+            "acceptVideo": "Answer with video",
+            "acceptLeaving": "Leave room and answer",
+            "acceptLeavingTop": "Leave room",
+            "acceptLeavingBottom": "and answer",
+            "leaves": "Answering leaves {{room}}",
+            "kept_one": "{{count}} minute studied is kept",
+            "kept_other": "{{count}} minutes studied are kept",
+            "nextHost": "{{name}} will control the session",
+            "nobody": "no one will control the session"
+        },
+        "leaveRoom": {
+            "title": "Call {{name}}?",
+            "body": "You will leave {{room}}.",
+            "kept_one": "{{count}} minute studied is kept.",
+            "kept_other": "{{count}} minutes studied are kept.",
+            "nextHost": "{{name}} will control the session.",
+            "nobody": "The study session keeps running, with no one in control.",
+            "cancel": "Cancel",
+            "confirm": "Leave room and call"
         },
         "ringingTitle": "{{name}} is calling",
         "toasts": {

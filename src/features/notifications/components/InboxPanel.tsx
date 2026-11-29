@@ -25,7 +25,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { PopoverContent } from '@/components/ui/popover'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { useMentionWords } from '@/features/messaging'
-import { friendsPath, useAcceptFriendRequest, useMessagePerson, useRemoveRelationship } from '@/features/social'
+import { dmPath, friendsPath, useAcceptFriendRequest, useMessagePerson, useRemoveRelationship } from '@/features/social'
 import { settingsCache, USERS_PATHS } from '@/features/users'
 import { useMinuteClock } from '@/hooks/useMinuteClock'
 import { getApiErrorType } from '@/lib/api-error'
@@ -33,7 +33,7 @@ import { useToastEdge } from '@/hooks/useToastArea'
 import { hideChannelItems, useInbox, useMarkNotificationsRead } from '../api/useInbox'
 import { itemsOf, unreadCountOf, withKept } from '../lib/inbox-cache'
 import { groupsOf, momentOf, rowTime } from '../lib/inbox-time'
-import { isRemoval, isServerItem, isTaskItem, notificationText } from '../lib/notification-text'
+import { isCallItem, isRemoval, isServerItem, isTaskItem, notificationText } from '../lib/notification-text'
 import type { InboxPlaces, Notification } from '../types'
 import { NotificationRow } from './NotificationRow'
 
@@ -218,8 +218,9 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
         if (!item.readAt && !offline) markRead.mutate({ ids: [item.id] })
         // Ctrl / ⌘ / Shift: a new tab or window, the inbox stays open.
         if (event.ctrlKey || event.metaKey || event.shiftKey) return
-        // A friend now: the DM with them (09 S-DM-03 › Mở từ), opened first when there is none yet.
-        if (item.type === 'friend_accepted' && item.actor) {
+        // A friend now, or a call missed: the DM with them (09 S-DM-03 › Mở từ), opened first when there is
+        // none (yet, or closed since the call: its page would not be found).
+        if ((item.type === 'friend_accepted' || isCallItem(item)) && item.actor) {
             event.preventDefault()
             messagePerson(item.actor.id)
         }
@@ -230,6 +231,8 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
         // A request: the Friends page's Pending tab; a friend now: its All tab, where the click opens the DM.
         if (item.type === 'friend_request') return friendsPath(accepted.has(item.id) ? 'all' : 'pending')
         if (item.type === 'friend_accepted') return friendsPath('all')
+        // A missed call: our DM, its call message with "Gọi lại" at the bottom (06 › Đi tới).
+        if (isCallItem(item)) return item.channelId ? dmPath(item.channelId) : null
         // A server's: its settings, a timeout its first text channel; a kick, a ban, a server left: nowhere.
         if (isServerItem(item)) {
             if (isRemoval(item) || !item.serverId || places.inServer(item.serverId) === false) return null

@@ -19,3 +19,6 @@ export const isRemoval = (item: Notification) =>
 
 /** A friend request to me, or mine accepted (D-111): about a person, no server. */
 export const isFriendItem = (item: Notification) => item.type === 'friend_request' || item.type === 'friend_accepted'
+
+/** A call to me missed (REQ-SOCIAL-06): about its caller, in our DM, no server. */
+export const isCallItem = (item: Notification) => item.type === 'missed_call'

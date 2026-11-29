@@ -4,7 +4,14 @@ import '@/i18n/study'
 import { cycleName, cycleSummary } from '../lib/cycle-words'
 import { studiedText } from '../lib/durations'
 import { sessionLineText, tabText } from '../lib/phase-words'
-import { DAY_CAP_SECONDS, dayStartOf, runningBeforeDay, streakShown, todaySecondsAt } from '../lib/today'
+import {
+    DAY_CAP_SECONDS,
+    dayStartOf,
+    runningBeforeDay,
+    sessionSecondsAt,
+    streakShown,
+    todaySecondsAt
+} from '../lib/today'
 import {
     clockText,
     isLater,
@@ -99,11 +106,21 @@ describe("one's minutes today (D-224, D-231)", () => {
     const today = (countedUntil: string | null, todaySeconds = 1200) => ({
         todaySeconds,
         countedUntil,
+        sessionSeconds: null,
         streak: 5,
         readAt: '2026-11-22T14:47:18.000Z'
     })
     /** 22/11 began at 00:00 in Hồ Chí Minh (UTC+7). */
     const DAY = Date.parse('2026-11-21T17:00:00.000Z')
+
+    it("counts one's seconds in the session: every stay counted, then the focus running since (D-255 7b)", () => {
+        const counted = { ...today('2026-11-22T14:47:00.000Z'), sessionSeconds: 1860 }
+        // The session runs focus at AT (14:47:18): 18 seconds since the count.
+        expect(sessionSecondsAt(counted, session(), AT)).toBe(1878)
+        expect(sessionSecondsAt(counted, { ...session(), status: 'paused' as const }, AT)).toBe(1860)
+        // In no session: nothing to say.
+        expect(sessionSecondsAt(today(null), session(), AT)).toBeNull()
+    })
 
     it('knows when today began in the zone given', () => {
         expect(dayStartOf(AT, 'Asia/Ho_Chi_Minh')).toBe(DAY)

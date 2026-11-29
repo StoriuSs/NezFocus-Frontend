@@ -15,6 +15,8 @@ const sonner = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('sonner', () => ({ toast: sonner.toast }))
 
 const { useLeaveRoom } = await import('../hooks/useLeaveRoom')
+const { connectActiveCall } = await import('../lib/active-call')
+const { useCallYield } = await import('../call-yield.store')
 
 // Each test its own room: a wait for its minutes left by another test (8 seconds) hears only that room.
 let rooms = 0
@@ -99,6 +101,30 @@ describe('leaving a room (C-21, D-44, D-233)', () => {
         expect(voice.joinRoom).toHaveBeenCalledWith({ serverId: 'ot', channelId: QUIET.channelId, name: QUIET.name })
         await act(async () => hearLeft({ sessionId: 's1', channelId: QUIET.channelId, seconds: 1860 }))
         expect(sonner.toast).toHaveBeenCalledTimes(1)
+    })
+
+    it('asks before "Vào lại" joins while the account is in a call (D-255 7)', async () => {
+        const end = vi.fn(async () => undefined)
+        connectActiveCall({ current: () => ({ name: 'Chi' }), end })
+        voice.joinRoom.mockClear()
+        try {
+            leaving({ ...QUIET, session: null })()
+            act(() => said(0).action.onClick())
+            expect(voice.joinRoom).not.toHaveBeenCalled()
+            expect(useCallYield.getState().asking).toMatchObject({ room: QUIET.name, name: 'Chi' })
+
+            await act(async () => useCallYield.getState().asking!.confirm())
+
+            expect(end).toHaveBeenCalled()
+            expect(voice.joinRoom).toHaveBeenCalledWith({
+                serverId: 'ot',
+                channelId: QUIET.channelId,
+                name: QUIET.name
+            })
+        } finally {
+            connectActiveCall({ current: () => null, end: async () => undefined })
+            useCallYield.setState({ asking: null })
+        }
     })
 
     it('adds them after an earlier leaving whose Toast closed (sonner keeps that id closed)', async () => {

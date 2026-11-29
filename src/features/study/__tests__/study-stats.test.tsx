@@ -80,6 +80,7 @@ const days = (start: string, end: string) => {
 const today = (more: Partial<StudyToday> = {}): StudyToday => ({
     todaySeconds: 45 * MIN,
     countedUntil: null,
+    sessionSeconds: null,
     streak: 6,
     readAt: READ_AT,
     ...more
@@ -98,6 +99,7 @@ function statsOf(period: StatsPeriod, more: Partial<StudyPeriodStats> = {}): Stu
         streak: { current: 6, longest: 14 },
         todaySeconds: 45 * MIN,
         countedUntil: null,
+        sessionSeconds: null,
         readAt: READ_AT,
         grid: period.view === 'week' ? days(addDays(period.start, -21), period.end) : null,
         bestOtherWeekSeconds: period.view === 'week' ? 300 * MIN : null
@@ -492,6 +494,7 @@ describe('the Stats page (08 S-STUDY-03)', () => {
                 longest: 14,
                 todaySeconds: 50 * MIN,
                 countedUntil: null,
+                sessionSeconds: null,
                 readAt: '2026-11-22T14:50:00.000Z'
             })
         )
@@ -740,6 +743,7 @@ describe('the Stats page (08 S-STUDY-03)', () => {
                 longest: 14,
                 todaySeconds: 63 * MIN,
                 countedUntil: READ_AT,
+                sessionSeconds: null,
                 readAt: '2026-11-22T14:47:19.000Z'
             })
         )

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { askMicrophone, leaveRoom as leaveVoiceRoom, useVoiceStore } from '@/features/voice'
+import { askMicrophone, leaveRoom as leaveVoiceRoom, useVoiceStore, type ActiveCall } from '@/features/voice'
 import { getApiErrorType } from '@/lib/api-error'
 import { onBeforeSignOut } from '@/lib/before-sign-out'
 import type { DeviceAnswer, DeviceState, LinkEnd, RoomLink } from '@/lib/livekit'
@@ -10,6 +10,7 @@ import type { Call, MyCall } from '../types'
 import { NO_CALL, calledMe, isOpenCall, newestOf, stillNews, withCall } from './call-cache'
 import { forgetCall, keepCall } from './call-keep'
 import { callResultOf } from './call-result'
+import { nameOf } from './friends-list'
 
 /**
  * This tab's 1-1 call (REQ-SOCIAL-05, D-255): calling, answering, the media
@@ -357,6 +358,31 @@ export function callsReadAgain(my: MyCall, since: number): void {
     seen.set(tab.call.id, { ...tab.call, status: 'ended' })
     letGo()
     set({ current: null, room: null, mic: 'off', camera: 'off' })
+}
+
+/**
+ * The account's call going on or ringing out, as joining a room asks about
+ * it (voice's `ActiveCall`, D-255 7): this tab's, or another tab's as `GET
+ * /me/call` holds it (a call ringing to me is not one: answering asks
+ * nothing, the card says the room is left). Ending it: this tab hangs up;
+ * another tab's call is ended by the API, its tab hearing `call.ended`.
+ * Failed (no network): the room is joined all the same, its own failure says why.
+ */
+export const callForRooms: ActiveCall = {
+    current: () => {
+        const call = get().current?.call ?? cache?.getQueryData<MyCall>(socialKeys.call())?.current ?? null
+        return call && isOpenCall(call) ? { name: nameOf(call.user) ?? '' } : null
+    },
+    end: async () => {
+        if (get().current) return hangUp()
+        const call = cache?.getQueryData<MyCall>(socialKeys.call())?.current
+        if (!call || !isOpenCall(call)) return
+        try {
+            callHeard(await endCall(call.id))
+        } catch {
+            // The backend's own rules end it there (one media link an account, D-210).
+        }
+    }
 }
 
 /** For tests: back to no call. */

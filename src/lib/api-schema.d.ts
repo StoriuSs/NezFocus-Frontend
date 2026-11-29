@@ -3242,6 +3242,9 @@ export interface components {
             /** @description The server's name then. */
             name: string
         }
+        NotificationCallResponseDto: {
+            video: boolean
+        }
         NotificationResponseDto: {
             /** @enum {string} */
             type:
@@ -3264,6 +3267,8 @@ export interface components {
             message: components['schemas']['NotificationMessageResponseDto'] | null
             task: components['schemas']['NotificationTaskResponseDto'] | null
             server: components['schemas']['NotificationServerResponseDto'] | null
+            /** @description A missed call: whether it was video; null for every other item (D-255 3). */
+            call: components['schemas']['NotificationCallResponseDto'] | null
             /**
              * Format: date-time
              * @description Null while unread.
@@ -3468,8 +3473,15 @@ export interface components {
              */
             counted_until: string | null
             /**
+             * @description One's seconds counted in the session one is in, every stay in it
+             *     added, of the same count as counted_until; null when in none. The
+             *     client adds the focus running after counted_until, for "31 phút đã
+             *     học được giữ" (D-255 7b).
+             */
+            session_seconds: number | null
+            /**
              * Format: date-time
-             * @description When today_seconds and counted_until were read: of this and the
+             * @description When today_seconds, counted_until and session_seconds were read: of this and the
              *     `streak.updated` heard, the client keeps the later (D-232).
              */
             read_at: string

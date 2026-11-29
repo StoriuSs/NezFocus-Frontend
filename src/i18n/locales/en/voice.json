@@ -61,6 +61,12 @@
         "allPeople_one": "See all {{count}} person in the room",
         "allPeople_other": "See all {{count}} people in the room"
     },
+    "callYield": {
+        "title": "Join {{room}}?",
+        "body": "Joining will end your call with {{name}}.",
+        "stay": "Stay in the call",
+        "end": "End call and join"
+    },
     "dock": {
         "inRoom": "In a room",
         "open": "Open {{room}}",

@@ -19,8 +19,8 @@ export const RoomControl = forwardRef<
     HTMLButtonElement,
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
         icon: ReactNode
-        /** The name under the button. */
-        label: string
+        /** The name under the button: one line, or two broken where its words say ("Rời phòng / và nghe", C-49). */
+        label: ReactNode
         /** What it does now, with its shortcut: the Tooltip and the accessible name. */
         hint: string
         on?: boolean
@@ -49,7 +49,10 @@ export const RoomControl = forwardRef<
         <div className='flex w-[72px] flex-col items-center gap-1.5'>
             <WithTooltip label={hint}>{button}</WithTooltip>
             {iconOnly ? null : (
-                <span className='whitespace-nowrap text-label font-medium text-text-secondary' aria-hidden='true'>
+                <span
+                    className='whitespace-nowrap text-center text-label font-medium text-text-secondary'
+                    aria-hidden='true'
+                >
                     {label}
                 </span>
             )}

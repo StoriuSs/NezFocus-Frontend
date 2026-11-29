@@ -61,6 +61,12 @@
         "allPeople_one": "Xem cả {{count}} người trong phòng",
         "allPeople_other": "Xem cả {{count}} người trong phòng"
     },
+    "callYield": {
+        "title": "Vào {{room}}?",
+        "body": "Vào phòng sẽ kết thúc cuộc gọi với {{name}}.",
+        "stay": "Ở lại cuộc gọi",
+        "end": "Kết thúc và vào phòng"
+    },
     "dock": {
         "inRoom": "Đang trong phòng",
         "open": "Mở {{room}}",

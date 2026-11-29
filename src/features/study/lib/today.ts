@@ -48,6 +48,17 @@ export function todaySecondsAt(today: StudyToday, session: AnySession | null, no
 }
 
 /**
+ * One's seconds in the session one is in at `now` (the server's time, D-255
+ * 7b): what the counts wrote of it, every stay in it added, plus the running
+ * focus stretch after where the last count stopped (`countedUntil`), up to
+ * now or the phase's end. Null in no session.
+ */
+export function sessionSecondsAt(today: StudyToday, session: AnySession | null, now: number): number | null {
+    if (today.sessionSeconds === null || !today.countedUntil) return null
+    return today.sessionSeconds + runningBetween(session, Date.parse(today.countedUntil), now)
+}
+
+/**
  * The focus that ran from the last count to the start of today, when that
  * count was of yesterday (D-236): yesterday's seconds no count has written
  * yet, which the Stats page and the week chart add to yesterday until one

@@ -86,9 +86,10 @@ export async function startSolo(cycle: StudyCycle | null, idempotencyKey: string
 
 type StudyStats = ApiModel<'StudyStatsResponseDto'>
 
-const todayOf = ({ todaySeconds, countedUntil, streak, readAt }: StudyStats): StudyToday => ({
+const todayOf = ({ todaySeconds, countedUntil, sessionSeconds, streak, readAt }: StudyStats): StudyToday => ({
     todaySeconds,
     countedUntil,
+    sessionSeconds,
     streak: streak.current,
     readAt
 })

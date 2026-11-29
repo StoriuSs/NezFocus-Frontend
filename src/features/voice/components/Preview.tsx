@@ -24,6 +24,7 @@ import { useSeatFocus } from '../hooks/useSeatFocus'
 import { personName, seatsOf } from '../lib/people'
 import { forgetProblem, joinRoom, stopPreviewCamera } from '../lib/session'
 import type { VoiceRoom } from '../types'
+import { joinAfterCall } from '../lib/active-call'
 import { useVoiceStore } from '../voice.store'
 import { BlockedBanner } from './BlockedBanner'
 import { DeviceControl } from './DeviceControl'
@@ -132,10 +133,16 @@ export function Preview({
     const askYield = useSoloYield((state) => state.ask)
     const join = () => {
         // Here instead of elsewhere: one never left the room for the API, counted all along (D-236).
+        // In a call (here or in another tab): "Vào {room}?" last, right before joining, as ending the
+        // call is the one step there is no way back from: staying at an earlier question keeps it (D-255 7).
         const go = () =>
-            void joinRoom(
-                { serverId: room.serverId, channelId: room.channelId, name: room.name },
-                elsewhere ? { rejoin: true } : {}
+            joinAfterCall(
+                room.name,
+                () =>
+                    void joinRoom(
+                        { serverId: room.serverId, channelId: room.channelId, name: room.name },
+                        elsewhere ? { rejoin: true } : {}
+                    )
             )
         // A room with a session ends one's Solo: asked first (08 `join-room-confirm`, D-103); none without one.
         if (solo && room.session) {

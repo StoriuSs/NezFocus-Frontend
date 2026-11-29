@@ -95,6 +95,7 @@ describe("One's day so far (streak.updated, D-231, D-232)", () => {
         held({
             todaySeconds: 600,
             countedUntil: '2026-11-22T14:47:00.000Z',
+            sessionSeconds: null,
             streak: 5,
             readAt: '2026-11-22T14:47:00.100Z'
         })
@@ -103,11 +104,14 @@ describe("One's day so far (streak.updated, D-231, D-232)", () => {
             longest: 9,
             todaySeconds: 900,
             countedUntil: '2026-11-22T14:48:00.000Z',
+            sessionSeconds: 1860,
             readAt: '2026-11-22T14:48:00.100Z'
         })
         expect(today()).toEqual({
             todaySeconds: 900,
             countedUntil: '2026-11-22T14:48:00.000Z',
+            // The session's seconds with them (D-255 7b).
+            sessionSeconds: 1860,
             streak: 6,
             readAt: '2026-11-22T14:48:00.100Z'
         })
@@ -117,6 +121,7 @@ describe("One's day so far (streak.updated, D-231, D-232)", () => {
             longest: 9,
             todaySeconds: 960,
             countedUntil: '2026-11-22T14:49:00.000Z',
+            sessionSeconds: null,
             readAt: '2026-11-22T14:49:00.200Z'
         })
         emitRealtimeEvent('streak.updated', {
@@ -124,6 +129,7 @@ describe("One's day so far (streak.updated, D-231, D-232)", () => {
             longest: 9,
             todaySeconds: 960,
             countedUntil: null,
+            sessionSeconds: null,
             readAt: '2026-11-22T14:49:00.100Z'
         })
         expect(today()?.countedUntil).toBe('2026-11-22T14:49:00.000Z')
@@ -133,18 +139,26 @@ describe("One's day so far (streak.updated, D-231, D-232)", () => {
             longest: 9,
             todaySeconds: 990,
             countedUntil: null,
+            sessionSeconds: null,
             readAt: '2026-11-22T14:50:00.000Z'
         })
         expect(today()).toEqual({
             todaySeconds: 990,
             countedUntil: null,
+            sessionSeconds: null,
             streak: 6,
             readAt: '2026-11-22T14:50:00.000Z'
         })
     })
 
     it('reads them again once the socket is live again', () => {
-        held({ todaySeconds: 600, countedUntil: null, streak: 5, readAt: '2026-11-22T14:47:00.000Z' })
+        held({
+            todaySeconds: 600,
+            countedUntil: null,
+            sessionSeconds: null,
+            streak: 5,
+            readAt: '2026-11-22T14:47:00.000Z'
+        })
         emitRealtimeEvent('ready', undefined)
         expect(client.getQueryState(studyKeys.today())?.isInvalidated).toBe(true)
     })

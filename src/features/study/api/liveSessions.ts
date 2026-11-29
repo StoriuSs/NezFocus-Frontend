@@ -17,6 +17,7 @@ interface StreakNews {
     longest: number
     todaySeconds: number
     countedUntil: string | null
+    sessionSeconds: number | null
     readAt: string
 }
 
@@ -120,6 +121,7 @@ export function listenForSessions(client: QueryClient, sink: SessionSink): () =>
                     : {
                           todaySeconds: told.todaySeconds,
                           countedUntil: told.countedUntil,
+                          sessionSeconds: told.sessionSeconds,
                           streak: told.current,
                           readAt: told.readAt
                       }

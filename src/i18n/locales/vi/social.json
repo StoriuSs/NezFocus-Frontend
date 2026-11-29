@@ -189,7 +189,25 @@
             "announceVideo": "{{name}} đang gọi, cuộc gọi video",
             "decline": "Từ chối",
             "accept": "Nghe",
-            "acceptVideo": "Nghe có video"
+            "acceptVideo": "Nghe có video",
+            "acceptLeaving": "Rời phòng và nghe",
+            "acceptLeavingTop": "Rời phòng",
+            "acceptLeavingBottom": "và nghe",
+            "leaves": "Nghe máy sẽ rời {{room}}",
+            "kept_one": "{{count}} phút đã học được giữ",
+            "kept_other": "{{count}} phút đã học được giữ",
+            "nextHost": "{{name}} sẽ điều khiển phiên học",
+            "nobody": "phiên học chưa có người điều khiển"
+        },
+        "leaveRoom": {
+            "title": "Gọi cho {{name}}?",
+            "body": "Bạn sẽ rời {{room}}.",
+            "kept_one": "{{count}} phút đã học được giữ nguyên.",
+            "kept_other": "{{count}} phút đã học được giữ nguyên.",
+            "nextHost": "{{name}} sẽ điều khiển phiên học.",
+            "nobody": "Phiên học vẫn chạy nhưng chưa có người điều khiển.",
+            "cancel": "Hủy",
+            "confirm": "Rời phòng và gọi"
         },
         "ringingTitle": "{{name}} đang gọi",
         "toasts": {

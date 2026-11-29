@@ -62,6 +62,12 @@ export interface StudyToday {
     todaySeconds: number
     /** Where the count of the session one is in stands; null when in none (D-224, D-231). */
     countedUntil: string | null
+    /**
+     * One's seconds counted in the session one is in, every stay in it added,
+     * of the same count as `countedUntil`; null when in none ("31 phút đã học
+     * được giữ", D-255 7b).
+     */
+    sessionSeconds: number | null
     streak: number
     /** When the backend read these numbers: of two reads (an event, GET), the later is kept (D-232). */
     readAt: string

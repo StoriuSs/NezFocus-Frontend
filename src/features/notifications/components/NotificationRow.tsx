@@ -6,6 +6,7 @@ import {
     Check,
     Crown,
     ListChecks,
+    PhoneMissed,
     Reply,
     ShieldAlert,
     UserCheck,
@@ -19,16 +20,20 @@ import { IconButton } from '@/components/ui/icon-button'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { ProfileTrigger } from '@/features/users'
 import { cn } from '@/lib/utils'
-import { isRemoval, isServerItem, sentences, type NotificationText } from '../lib/notification-text'
+import { isCallItem, isRemoval, isServerItem, sentences, type NotificationText } from '../lib/notification-text'
 import type { Notification } from '../types'
 
-/** The small round of the item's type at the avatar's corner (C-29): `at-sign`, `reply`, `list-checks`, `user-plus`, `user-check`. */
+/**
+ * The small round of the item's type at the avatar's corner (C-29): `at-sign`, `reply`, `list-checks`, `user-plus`,
+ * `user-check`, `phone-missed` (its icon `danger`).
+ */
 const TYPE_ICONS = {
     mention: AtSign,
     reply: Reply,
     task_assigned: ListChecks,
     friend_request: UserPlus,
-    friend_accepted: UserCheck
+    friend_accepted: UserCheck,
+    missed_call: PhoneMissed
 } as const
 /** An item no person is the subject of: its type's square in place of an avatar (C-29, 06 `types`). */
 const SYSTEM_ICONS = {
@@ -72,11 +77,14 @@ export interface NotificationRowProps {
 function ActorAvatar({
     avatarUrl,
     name,
-    type: TypeIcon
+    type: TypeIcon,
+    danger = false
 }: {
     avatarUrl: string | null
     name: string | null | undefined
     type: typeof AtSign
+    /** A missed call: the icon `danger` (C-29). */
+    danger?: boolean
 }) {
     return (
         <>
@@ -88,7 +96,10 @@ function ActorAvatar({
             </Avatar>
             <span
                 aria-hidden='true'
-                className='absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-surface-1 bg-surface-3 text-text-secondary group-hover:border-surface-2'
+                className={cn(
+                    'absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border-2 border-surface-1 bg-surface-3 group-hover:border-surface-2',
+                    danger ? 'text-danger' : 'text-text-secondary'
+                )}
             >
                 <TypeIcon className='size-3' />
             </span>
@@ -134,12 +145,13 @@ export function NotificationRow({
     const TypeIcon = accepted ? UserCheck : (TYPE_ICONS[item.type as keyof typeof TYPE_ICONS] ?? AtSign)
     const SystemIcon = SYSTEM_ICONS[item.type as keyof typeof SYSTEM_ICONS]
     const name = item.actor?.displayName ?? item.actor?.username
-    // A server item's words are sentences of their own; a message's follow who said it.
-    const head = isServerItem(item)
-        ? sentences(text.title, text.content)
-        : text.content
-          ? `${text.title}: ${text.content}`
-          : text.title
+    // A server item's words are sentences of their own, a missed call's too; a message's follow who said it.
+    const head =
+        isServerItem(item) || isCallItem(item)
+            ? sentences(text.title, text.content)
+            : text.content
+              ? `${text.title}: ${text.content}`
+              : text.title
     const where = text.place && `${text.place.icon ? '' : '#'}${text.place.channelName}`
     const tail = [text.place ? `${where}, ${text.place.serverName}` : text.source, time]
     const label = `${unread ? `${t('row.unread')} ` : ''}${sentences(head, tail.filter(Boolean).join(', '))}`
@@ -201,11 +213,16 @@ export function NotificationRow({
                     tabbable={current}
                     className='relative z-[2] size-10 shrink-0 rounded-full'
                 >
-                    <ActorAvatar avatarUrl={item.actor.avatarUrl} name={name} type={TypeIcon} />
+                    <ActorAvatar
+                        avatarUrl={item.actor.avatarUrl}
+                        name={name}
+                        type={TypeIcon}
+                        danger={isCallItem(item)}
+                    />
                 </ProfileTrigger>
             ) : (
                 <span className='relative size-10 shrink-0'>
-                    <ActorAvatar avatarUrl={null} name={name} type={TypeIcon} />
+                    <ActorAvatar avatarUrl={null} name={name} type={TypeIcon} danger={isCallItem(item)} />
                 </span>
             )}
             <span className='flex min-w-0 flex-1 flex-col'>

@@ -73,6 +73,7 @@ const mention = (n: number, name: string, content: string, more: Partial<Notific
     roleId: null,
     taskId: null,
     note: null,
+    call: null,
     task: null,
     server: null,
     reason: 'user',
@@ -853,5 +854,58 @@ describe('Lời mời kết bạn trong hộp thư (06 C-29, D-110, D-111, D-248
 
         expect(within(item).getByRole('button', { name: 'Chấp nhận' })).toBeDisabled()
         expect(within(item).getByRole('button', { name: 'Từ chối' })).toBeDisabled()
+    })
+})
+
+describe('Cuộc gọi nhỡ trong hộp thư (06 C-29, REQ-SOCIAL-06, D-255 3)', () => {
+    const binh = { id: 'binh', username: 'binh.tran', displayName: 'Bình', avatarUrl: null }
+    const missed = (n: number, call: Notification['call']): Notification =>
+        mention(n, 'Bình', '', {
+            type: 'missed_call',
+            serverId: null,
+            channelId: 'dm-binh',
+            messageId: `call-${n}`,
+            reason: null,
+            message: null,
+            actor: binh,
+            call,
+            createdAt: today('16:45')
+        })
+
+    it('says from whom and the kind of call, its corner phone-missed in danger; opens our DM', async () => {
+        notificationsApi.fetchNotifications.mockResolvedValue(
+            // The second from before the kind was kept: the API says voice for it (D-255 3).
+            page([missed(30, { video: true }), missed(29, { video: false })], 2)
+        )
+        const { container } = renderInbox()
+
+        const video = await screen.findByRole('link', { name: /Cuộc gọi nhỡ từ Bình\. Cuộc gọi video/ })
+        expect(video).toHaveAttribute('href', '/dm/dm-binh')
+        expect(row(/Cuộc gọi nhỡ từ Bình\. Cuộc gọi thoại/)).toHaveAttribute('href', '/dm/dm-binh')
+        const item = video.closest('article')!
+        expect(item.querySelector('.text-danger svg')).not.toBeNull()
+        // No "Gọi lại" here: it is the DM's call message's (06).
+        expect(within(item).queryByRole('button', { name: /Gọi lại/ })).not.toBeInTheDocument()
+        await expectNoA11yViolations(container)
+    })
+
+    it('opens our DM through the API, so one closed since comes back rather than a page not found (rà L9c1)', async () => {
+        notificationsApi.fetchNotifications.mockResolvedValue(page([missed(30, { video: false })], 1))
+        dmsApi.openDm.mockResolvedValue({
+            id: 'dm-binh',
+            user: binh,
+            presence: 'online',
+            activity: null,
+            lastMessage: null,
+            canMessage: true,
+            createdAt: today('16:45')
+        })
+        const { onClose } = renderInbox({ closes: true })
+
+        await userEvent.click(await screen.findByRole('link', { name: /Cuộc gọi nhỡ từ Bình/ }))
+
+        expect(dmsApi.openDm).toHaveBeenCalledWith('binh', expect.any(String))
+        await waitFor(() => expect(where()).toBe('/dm/dm-binh'))
+        expect(onClose).toHaveBeenCalled()
     })
 })

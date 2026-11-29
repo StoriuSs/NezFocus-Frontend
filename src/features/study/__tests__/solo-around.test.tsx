@@ -91,6 +91,7 @@ beforeEach(() => {
     studyApi.fetchStudyToday.mockResolvedValue({
         todaySeconds: 14 * 60,
         countedUntil: '2026-11-22T14:29:00.000Z',
+        sessionSeconds: null,
         streak: 6,
         readAt: '2026-11-22T14:47:18.000Z'
     })

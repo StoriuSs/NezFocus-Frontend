@@ -51,4 +51,12 @@ export { dmPath, friendsPath, isMessagesPath, messagesPlaceOf, SOCIAL_PATHS } fr
 export { CallWatch } from './components/call/CallWatch'
 export { CallDockSlot } from './components/call/CallDockSlot'
 export { CallTileSlot } from './components/call/CallTileSlot'
+/**
+ * The account's call for voice's `ActiveCall` (joining a room asks first,
+ * D-255 7), and "Gọi cho {Tuấn}?" before a call takes this tab out of its
+ * room (09 `leave-room-confirm`): asked by `useLeaveForCall`, its dialog
+ * (`components/call/LeaveForCallDialog`, lazy) mounted by the AppShell.
+ */
+export { callForRooms } from './lib/call-session'
+export { useLeaveForCall } from './leave-for-call.store'
 export type { ActivityUpdated, FriendsTab, PersonProfile, Relationship, SocialPerson } from './types'

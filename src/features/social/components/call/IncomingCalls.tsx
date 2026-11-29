@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Phone, PhoneOff, Video } from 'lucide-react'
+import { Info, Phone, PhoneOff, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/social'
 import '../../social.css'
 import { RoomControl } from '@/features/voice'
 import { notifyMutationError } from '@/lib/query-client'
 import { useCallPress } from '../../hooks/useCallPress'
+import { useRoomLeaving } from '../../hooks/useRoomLeaving'
 import { declineIncoming } from '../../lib/call-session'
 import { nameOf } from '../../lib/friends-list'
 import type { Call } from '../../types'
@@ -60,7 +61,11 @@ function useTopNode(): HTMLElement | null {
 /**
  * One card (C-49): avatar 64 in the ringing halo, the name (`headline` 600,
  * two lines at most), "Cuộc gọi thoại đến" / "Cuộc gọi video đến", then Từ
- * chối (`danger`) · Nghe (`success`), and for a video call Nghe có video. A
+ * chối (`danger`) · Nghe (`success`), and for a video call Nghe có video.
+ * In a room (VC-02, `incoming-in-room`): "Nghe máy sẽ rời {Phòng học im
+ * lặng} · {31 phút} đã học được giữ" (its Host: "· {Bình} sẽ điều khiển
+ * phiên học"), Nghe named "Rời phòng và nghe" (D-255 7). Clicked over an
+ * open dialog, it does not close it (`data-over-dialogs`, D-255 7d). A
  * `region` "Cuộc gọi đến"; `CallWatch` reads it out at once ("Tuấn đang gọi,
  * cuộc gọi thoại").
  */
@@ -69,6 +74,7 @@ function IncomingCard({ call }: { call: Call }) {
     const { answer } = useCallPress()
     const [busy, setBusy] = useState(false)
     const name = nameOf(call.user) ?? ''
+    const leaving = useRoomLeaving()
     const press = (run: () => Promise<void>) => () => {
         if (busy) return
         setBusy(true)
@@ -77,6 +83,7 @@ function IncomingCard({ call }: { call: Call }) {
     return (
         <section
             aria-label={t('call.incoming.region')}
+            data-over-dialogs=''
             style={CARD}
             className='flex flex-col items-center rounded-button border bg-surface-1 p-6 shadow-float'
         >
@@ -90,6 +97,21 @@ function IncomingCard({ call }: { call: Call }) {
             <p className='text-body-sm text-text-secondary'>
                 {t(call.video ? 'call.incoming.video' : 'call.incoming.voice')}
             </p>
+            {leaving ? (
+                <p className='flex items-start gap-1.5 text-label text-text-secondary'>
+                    <Info aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
+                    <span>
+                        {[
+                            t('call.incoming.leaves', { room: leaving.room }),
+                            leaving.minutes !== null ? t('call.incoming.kept', { count: leaving.minutes }) : null,
+                            leaving.nextHost !== null ? t('call.incoming.nextHost', { name: leaving.nextHost }) : null,
+                            leaving.nobody ? t('call.incoming.nobody') : null
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </span>
+                </p>
+            ) : null}
             <div className='flex items-start justify-center' style={BUTTONS}>
                 <Suspense fallback={null}>
                     <RoomControl
@@ -102,8 +124,19 @@ function IncomingCard({ call }: { call: Call }) {
                     />
                     <RoomControl
                         icon={<Phone />}
-                        label={t('call.incoming.accept')}
-                        hint={t('call.incoming.accept')}
+                        label={
+                            leaving ? (
+                                // Two lines (C-49): beside Nghe có video, one would run into its name.
+                                <>
+                                    {t('call.incoming.acceptLeavingTop')}
+                                    <br />
+                                    {t('call.incoming.acceptLeavingBottom')}
+                                </>
+                            ) : (
+                                t('call.incoming.accept')
+                            )
+                        }
+                        hint={t(leaving ? 'call.incoming.acceptLeaving' : 'call.incoming.accept')}
                         className={PRESSED}
                         style={SUCCESS}
                         onClick={press(() => answer(call, false))}

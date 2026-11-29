@@ -65,6 +65,12 @@ export { asksBeforeLeaving } from './lib/host-leave'
 export { useHostLeave, type HostLeaveKind } from './host-leave.store'
 /** One's seconds in a room's session as one's place closed (`focus_session.left`, D-233). */
 export { hearSessionLeft } from './study.store'
+/**
+ * Before a call takes one out of a room (social, D-255 7b): one's minutes in
+ * its session so far, and who would control it next if one is its Host.
+ */
+export { useSessionMinutes } from './hooks/useSessionMinutes'
+export { useNextHost } from './api/useNextHost'
 export type {
     AnySession,
     FocusSession,

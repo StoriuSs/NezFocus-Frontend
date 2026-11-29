@@ -27,6 +27,13 @@ export { leaveRoom } from './lib/session'
 export { askMicrophone } from './lib/devices'
 export { useMicShortcut, type MicControl } from './hooks/useMicShortcut'
 /**
+ * Joining a room while the account is in a call asks first ("Vào {room}?",
+ * D-255 7): social answers `ActiveCall`, the AppShell connects it and mounts
+ * the question (`components/CallYieldDialog`, lazy) while `useCallYield` asks.
+ */
+export { connectActiveCall, type ActiveCall } from './lib/active-call'
+export { useCallYield } from './call-yield.store'
+/**
  * A room's round control (C-21), for the Solo page (08 S-STUDY-02): lazy, so
  * it and voice.css stay out of the shell's chunk; shown inside a Suspense.
  */
