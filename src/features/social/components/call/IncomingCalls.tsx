@@ -26,6 +26,11 @@ const HALO = { width: 88, height: 88 }
 const AVATAR = { width: 64, height: 64 }
 /** The buttons 40 apart, 6 under the words. */
 const BUTTONS = { gap: 40, paddingTop: 6 }
+/** A line of the card (leaving the room, the mic blocked): in a `surface-2` box 8 / 10 in, the icon 8 before the words. */
+const NOTE = 'flex w-full items-start gap-2 rounded-input bg-surface-2 text-label text-text-secondary'
+const NOTE_IN = { padding: '8px 10px' }
+/** "Cách bật lại" on a line of its own: a target 24 high at least (WCAG 2.5.8). */
+const HOW_TO = { minHeight: 24 }
 
 /**
  * The incoming calls (C-49 IncomingCall, 09 S-CALL-02): a card per call
@@ -117,7 +122,7 @@ function IncomingCard({ call }: { call: Call }) {
                         {t(call.video ? 'call.incoming.video' : 'call.incoming.voice')}
                     </p>
                     {leaving ? (
-                        <p className='flex items-start gap-1.5 text-label text-text-secondary'>
+                        <p className={NOTE} style={NOTE_IN}>
                             <Info aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
                             <span>
                                 {[
@@ -136,15 +141,16 @@ function IncomingCard({ call }: { call: Call }) {
                         </p>
                     ) : null}
                     {mic.said ? (
-                        <p role='status' className='flex items-start gap-1.5 text-label text-text-secondary'>
+                        <p role='status' className={NOTE} style={NOTE_IN}>
                             <MicOff aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
                             <span>
                                 <span>{t('call.blocked.answer')}</span>
-                                {' · '}
+                                {/* The link on its own line in `primary` (09 S-CALL-02); a space for the live region. */}{' '}
                                 <button
                                     type='button'
                                     onClick={() => setHelp(!help)}
-                                    className='font-semibold text-text-primary underline-offset-4 hover:underline'
+                                    style={HOW_TO}
+                                    className='block font-semibold text-primary underline-offset-4 hover:underline'
                                 >
                                     {t('call.blocked.howTo')}
                                 </button>

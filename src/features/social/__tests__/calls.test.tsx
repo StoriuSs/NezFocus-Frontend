@@ -1560,3 +1560,67 @@ describe('Kết nối lại (09 DM-EDGE reconnecting / dropped, D-255 7f)', () =
         expect(tile.querySelector('[data-away]')).toBeNull()
     })
 })
+
+describe('Đối chiếu frame L9 (C-03, C-48, C-49)', () => {
+    it('paints my own avatar primary on the Stage, theirs on surface-3 (C-03)', async () => {
+        lk.people = [inRoom('an', false), inRoom('binh', false)]
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        const page = await stage()
+        expect(within(page).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+        expect(within(page).getByText('B')).toHaveClass('bg-surface-3')
+    })
+
+    it('paints my own avatar primary on my tile with my camera off (C-03)', async () => {
+        lk.people = [inRoom('an', false), inRoom('binh', true)]
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh(true)
+        const video = await stage()
+        expect(within(video).getByText('A')).toHaveClass('bg-primary', 'text-on-primary')
+    })
+
+    it('centres Bật lại camera over the Camera button (09 DM-EDGE camera-blocked)', async () => {
+        lk.people = [inRoom('an', false), inRoom('binh', false)]
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        const page = await stage()
+        link.setCamera.mockResolvedValue('blocked')
+        await userEvent.click(within(page).getByRole('button', { name: 'Bật camera' }))
+        await userEvent.click(await within(page).findByRole('button', { name: 'Trình duyệt đang chặn camera' }))
+        expect(await screen.findByRole('dialog')).toHaveAttribute('data-align', 'center')
+    })
+
+    it('boxes the mic line of the card, Cách bật lại a text button on its own line (09 S-CALL-02 mic-blocked)', async () => {
+        devices.deviceDenied.mockResolvedValue(true)
+        renderAt('/study')
+        await screen.findByRole('heading', { name: 'Học' })
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+        const line = (await within(card).findByText('Trình duyệt đang chặn mic nên chưa nghe máy được')).closest(
+            '[role=status]'
+        )
+        expect(line).toHaveClass('bg-surface-2', 'rounded-input')
+        // Read out as two words apart, the button only drawn on its own line.
+        expect(line?.textContent).toBe('Trình duyệt đang chặn mic nên chưa nghe máy được Cách bật lại')
+        const how = within(card).getByRole('button', { name: 'Cách bật lại' })
+        expect(how).toHaveClass('block', 'text-primary', 'font-semibold')
+        // A target 24 high at least (WCAG 2.5.8), now on a line of its own.
+        expect(how).toHaveStyle({ minHeight: '24px' })
+    })
+
+    it('boxes the room line of the card too (09 S-CALL-02 incoming-in-room)', async () => {
+        useVoiceStore.setState({
+            call: { serverId: 's1', channelId: 'v1', name: 'Phòng học im lặng', phase: 'connected' }
+        })
+        try {
+            renderAt('/study')
+            await settled()
+            heard('call.ringing', call('c1', 'ringing', false))
+            const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+            const line = await within(card).findByText(/^Nghe máy sẽ rời Phòng học im lặng/)
+            expect(line.closest('p')).toHaveClass('bg-surface-2', 'rounded-input')
+        } finally {
+            useVoiceStore.setState({ call: null })
+        }
+    })
+})

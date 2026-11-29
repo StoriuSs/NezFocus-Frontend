@@ -99,6 +99,7 @@ export function CallTile({
                 <span className='flex min-h-0 flex-1 items-center justify-center'>
                     <PersonAvatar
                         person={person}
+                        mine={self}
                         className='shrink-0'
                         style={{ width: avatar, height: avatar }}
                         initialClassName={

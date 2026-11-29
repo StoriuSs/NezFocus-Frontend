@@ -245,7 +245,8 @@ function WithHelp({
             <PopoverAnchor asChild>
                 <span>{children}</span>
             </PopoverAnchor>
-            <PopoverContent side='top' className='w-80 p-4' aria-labelledby={titleId}>
+            {/* Centred over its button (09 DM-EDGE camera-blocked). */}
+            <PopoverContent side='top' align='center' className='w-80 p-4' aria-labelledby={titleId}>
                 <Suspense fallback={null}>
                     <DeviceHelp device={device} lead={lead} titleId={titleId} />
                 </Suspense>
@@ -425,7 +426,7 @@ function useMe(): SocialPerson {
 
 function MyFace({ speaking }: { speaking: boolean }) {
     const { t } = useTranslation('social')
-    return <Face person={useMe()} name={t('call.you')} speaking={speaking} />
+    return <Face person={useMe()} name={t('call.you')} speaking={speaking} mine />
 }
 
 /**
@@ -440,7 +441,8 @@ function Face({
     speaking = false,
     muted = false,
     halo = false,
-    away = false
+    away = false,
+    mine = false
 }: {
     person: SocialPerson
     name: string
@@ -448,6 +450,8 @@ function Face({
     muted?: boolean
     halo?: boolean
     away?: boolean
+    /** Oneself: the avatar on `primary` (C-03). */
+    mine?: boolean
 }) {
     const { t } = useTranslation('social')
     const ringed = speaking && !away
@@ -458,6 +462,7 @@ function Face({
                 <span className='rounded-full' style={ringed ? SPEAKING : undefined}>
                     <PersonAvatar
                         person={person}
+                        mine={mine}
                         className='shrink-0'
                         style={AVATAR}
                         initialClassName='text-title-1'
