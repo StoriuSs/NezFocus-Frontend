@@ -20,6 +20,7 @@ import { serverOwnership } from '@/features/servers/api/serverOwnership'
 import { connectServerOwnership } from '@/features/auth'
 import {
     CallDockSlot,
+    CallTileSlot,
     CallWatch,
     connectChatLinks,
     connectRoomLookup,
@@ -240,6 +241,8 @@ export default function AppShell() {
             <SoloWatch />
             {/* 1-1 calls on every page: the incoming card, the ring, the tab's title, a reload going back in (09, D-255). */}
             <CallWatch />
+            {/* The floating tile of a call minimised, over the content area of every page but the call's (C-48). */}
+            <CallTileSlot />
             {creatingServer ? (
                 <Suspense fallback={null}>
                     <CreateServerDialog />

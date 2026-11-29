@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom'
@@ -7,11 +7,13 @@ import type { ReactNode } from 'react'
 import { toast, Toaster } from 'sonner'
 import i18n from '@/i18n'
 import { ShellContext } from '@/components/shell/shell-context'
+import { ShellPage } from '@/components/shell/ShellPage'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { userKeys } from '@/features/users'
 import { flushBeforeSignOut } from '@/lib/before-sign-out'
 import { expectNoA11yViolations } from '@/test/a11y'
 import { apiError } from '@/test/helpers'
+import type { PinnedMessage } from '@/features/messaging/types'
 import type { Call, CallJoin, Dm, MyCall, Relationship } from '../types'
 
 const callsApi = {
@@ -30,10 +32,21 @@ vi.mock('@/features/messaging/api/messages.api', () => ({
     fetchMessages: vi.fn(async () => ({ items: [], hasMoreBefore: false, hasMoreAfter: false })),
     sendMessage: vi.fn()
 }))
-vi.mock('@/features/messaging/api/readStates.api', () => ({
-    fetchReadStates: vi.fn(async () => []),
+const readStatesApi = {
+    fetchReadStates: vi.fn(
+        async (): Promise<
+            { channelId: string; serverId: null; lastReadId: string; unreadCount: number; mentionCount: number }[]
+        > => []
+    ),
     ackChannel: vi.fn()
-}))
+}
+vi.mock('@/features/messaging/api/readStates.api', () => readStatesApi)
+const pinsApi = {
+    fetchPins: vi.fn(async (): Promise<PinnedMessage[]> => []),
+    pinMessage: vi.fn(),
+    unpinMessage: vi.fn()
+}
+vi.mock('@/features/messaging/api/pins.api', () => pinsApi)
 const devices = { askMicrophone: vi.fn(async (): Promise<'on' | 'off' | 'blocked' | 'busy'> => 'on') }
 vi.mock('@/features/voice/lib/devices', async (original) => ({
     ...(await original<typeof import('@/features/voice/lib/devices')>()),
@@ -65,10 +78,30 @@ vi.mock('@/features/voice/lib/session', async (original) => ({
     ...(await original<typeof import('@/features/voice/lib/session')>()),
     leaveRoom: () => voiceSession.leaveRoom()
 }))
+/** Who LiveKit has in the call's room, and who speaks. */
+const lk = { people: [] as FakeParticipant[], speaking: [] as string[] }
+interface FakeParticipant {
+    identity: string
+    isLocal: boolean
+    isMicrophoneEnabled: boolean
+    getTrackPublication: (
+        source: string
+    ) => { track: { attach: () => void; detach: () => void }; isMuted: boolean } | undefined
+}
+/** Someone in the room; `camera`: sending a picture. */
+function inRoom(identity: string, camera: boolean, mic = true): FakeParticipant {
+    const track = { attach: vi.fn(), detach: vi.fn() }
+    return {
+        identity,
+        isLocal: identity === 'an',
+        isMicrophoneEnabled: mic,
+        getTrackPublication: (source) => (camera && source === 'camera' ? { track, isMuted: false } : undefined)
+    }
+}
 vi.mock('@livekit/components-react', () => ({
     RoomContext: { Provider: ({ children }: { children: ReactNode }) => children },
-    useParticipants: () => [],
-    useIsSpeaking: () => false
+    useParticipants: () => lk.people,
+    useIsSpeaking: (participant: FakeParticipant) => lk.speaking.includes(participant.identity)
 }))
 
 const { default: DirectMessage } = await import('../pages/DirectMessage')
@@ -76,6 +109,7 @@ const { default: Friends } = await import('../pages/Friends')
 const { useDms } = await import('../api/useDms')
 const { CallWatch } = await import('../components/call/CallWatch')
 const { CallDockSlot } = await import('../components/call/CallDockSlot')
+const { CallTileSlot } = await import('../components/call/CallTileSlot')
 const { resetCallSession } = await import('../lib/call-session')
 const { emitRealtimeEvent } = await import('@/features/realtime/lib/realtime-events')
 const { useVoiceStore } = await import('@/features/voice')
@@ -129,6 +163,7 @@ function Shell() {
         <>
             <Outlet />
             <CallDockSlot shape='strip' />
+            <CallTileSlot />
             <CallWatch />
         </>
     )
@@ -145,7 +180,8 @@ function renderAt(at: string, before: string[] = []) {
                 children: [
                     { path: '/friends', element: <Friends /> },
                     { path: '/dm/:dmId', element: <DirectMessage /> },
-                    { path: '/study', element: <h1>Học</h1> }
+                    { path: '/dm/:dmId/:messageId', element: <DirectMessage /> },
+                    { path: '/study', element: <ShellPage title='Học'>{null}</ShellPage> }
                 ]
             }
         ],
@@ -185,6 +221,11 @@ beforeEach(async () => {
     sounds.playCallEnd.mockClear()
     livekit.joinRoom.mockClear()
     link.leave.mockClear()
+    lk.people = []
+    lk.speaking = []
+    readStatesApi.fetchReadStates.mockResolvedValue([])
+    pinsApi.fetchPins.mockResolvedValue([])
+    localStorage.clear()
     document.title = 'NezFocus'
 })
 afterEach(() => {
@@ -567,5 +608,316 @@ describe('Thứ tự event và lệnh (rà L9a)', () => {
         expect(sounds.startCallLoop).toHaveBeenCalledTimes(1)
         expect(sounds.stop).not.toHaveBeenCalled()
         expect(sounds.playCallEnd).not.toHaveBeenCalled()
+    })
+})
+
+/** A window at least 1280 wide: the right panel is a column beside the Stage. */
+const wide = (matches: boolean) =>
+    vi.mocked(window.matchMedia).mockImplementation(
+        (query: string) =>
+            ({
+                matches: matches && !query.includes('reduce'),
+                media: query,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn()
+            }) as never
+    )
+
+/** Calls Bình from the DM page and they answer: in the call, LiveKit's room as `lk` has it. */
+async function inCallWithBinh(video = false) {
+    callsApi.startCall.mockResolvedValue(call('c1', 'ringing', true, { video }))
+    await userEvent.click(await screen.findByRole('button', { name: video ? 'Gọi video' : 'Gọi thoại' }))
+    await stage()
+    heard('call.updated', call('c1', 'active', true, { video }))
+    await within(await stage()).findByText(/^Cuộc gọi (thoại|video) ·$/)
+}
+
+describe('Gọi video (C-48, 09 R15 / R16)', () => {
+    it('shows their picture large and mine under it, mirrored, once a camera is on', async () => {
+        lk.people = [inRoom('an', true), inRoom('binh', true)]
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh(true)
+
+        const page = await stage()
+        const pictures = page.querySelectorAll('video')
+        expect(pictures).toHaveLength(2)
+        // Theirs whole (a phone's upright picture is not cut), mine covering its tile and mirrored.
+        expect(pictures[0]).toHaveStyle({ objectFit: 'contain' })
+        expect(pictures[1]).toHaveStyle({ objectFit: 'cover', transform: 'scaleX(-1)' })
+        expect(within(page).getByText('Bạn')).toBeVisible()
+        expect(within(page).getByText('Bình')).toBeVisible()
+    })
+
+    it('keeps the video layout with only my camera on: their avatar in the large tile, muted said', async () => {
+        lk.people = [inRoom('an', true), inRoom('binh', false, false)]
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+
+        const page = await stage()
+        expect(page.querySelectorAll('video')).toHaveLength(1)
+        expect(within(page).getByRole('img', { name: 'Bình đang tắt mic' })).toBeVisible()
+    })
+
+    it('shows the two avatars while no camera is on', async () => {
+        lk.people = [inRoom('an', false), inRoom('binh', false)]
+        lk.speaking = ['binh']
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+
+        const page = await stage()
+        expect(page.querySelectorAll('video')).toHaveLength(0)
+        expect(within(page).getByText('Bình đang nói')).toBeInTheDocument()
+    })
+})
+
+describe('Panel phải lúc gọi (C-48 R16, D-255 6a)', () => {
+    afterEach(() => wide(false))
+
+    it('opens the chat beside the Stage at each new call, one panel at a time, the profile back once it is over', async () => {
+        wide(true)
+        renderAt('/dm/dm-binh')
+        expect(await screen.findByRole('complementary', { name: 'Hồ sơ' })).toBeVisible()
+        await inCallWithBinh()
+
+        const chat = await screen.findByRole('complementary', { name: 'Chat' })
+        expect(await within(chat).findByPlaceholderText('Nhắn Bình', {}, { timeout: 5000 })).toBeInTheDocument()
+        const chatButton = screen.getByRole('button', { name: 'Chat' })
+        expect(chatButton).toHaveAttribute('aria-pressed', 'true')
+
+        await userEvent.click(screen.getByRole('button', { name: 'Tin đã ghim' }))
+        expect(await screen.findByRole('complementary', { name: 'Tin đã ghim' })).toBeVisible()
+        expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
+        expect(chatButton).toHaveAttribute('aria-pressed', 'false')
+
+        await userEvent.click(screen.getByRole('button', { name: 'Hồ sơ' }))
+        expect(await screen.findByRole('complementary', { name: 'Hồ sơ' })).toBeVisible()
+        await userEvent.click(screen.getByRole('button', { name: 'Hồ sơ' }))
+        // The one shown pressed again: closed, the Stage wider.
+        expect(screen.queryByRole('complementary')).toBeNull()
+
+        callsApi.endCall.mockResolvedValue(call('c1', 'ended', true))
+        await userEvent.click(within(await stage()).getByRole('button', { name: 'Kết thúc cuộc gọi' }))
+        await waitFor(() => expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).toBeNull(), {
+            timeout: 3000
+        })
+        // The chat in the content area again, the slot back to the profile, no [💬].
+        expect(await screen.findByRole('complementary', { name: 'Hồ sơ' })).toBeVisible()
+        expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull()
+        expect(await screen.findByPlaceholderText('Nhắn Bình', {}, { timeout: 5000 })).toBeInTheDocument()
+
+        // Closed during the last call: open again at the next one.
+        callsApi.startCall.mockResolvedValue(call('c2', 'ringing'))
+        await userEvent.click(screen.getByRole('button', { name: 'Gọi thoại' }))
+        expect(await screen.findByRole('complementary', { name: 'Chat' })).toBeVisible()
+    })
+
+    it('counts their new messages on [💬] while the chat is closed', async () => {
+        readStatesApi.fetchReadStates.mockResolvedValue([
+            { channelId: 'dm-binh', serverId: null, lastReadId: 'm0', unreadCount: 2, mentionCount: 0 }
+        ])
+        renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+
+        // Below 1280 the panel is a sheet over the Stage: closed at first.
+        expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
+        const chatButton = await screen.findByRole('button', { name: 'Chat, 2 tin mới' })
+        expect(within(chatButton).getByText('2')).toBeVisible()
+        await userEvent.click(chatButton)
+        expect(await screen.findByRole('complementary', { name: 'Chat' })).toBeVisible()
+    })
+
+    it('opens a pinned card in the chat, during a call', async () => {
+        const PINNED = '00000000-0000-4000-8000-000000000001'
+        wide(true)
+        pinsApi.fetchPins.mockResolvedValue([
+            {
+                attachments: [],
+                id: PINNED,
+                channelId: 'dm-binh',
+                type: 'regular',
+                author: BINH,
+                content: 'Mình gửi đề năm ngoái',
+                mentionUsers: [],
+                mentionRoles: [],
+                mentionEveryone: false,
+                mentionHereUserIds: [],
+                systemEvent: null,
+                systemData: null,
+                systemUser: null,
+                systemUsers: [],
+                pinned: true,
+                pinnedAt: '2026-10-18T14:00:00.000Z',
+                reactions: [],
+                replyTo: null,
+                editedAt: null,
+                createdAt: '2026-10-18T13:30:00.000Z'
+            } as PinnedMessage
+        ])
+        const { router } = renderAt('/dm/dm-binh')
+        await inCallWithBinh()
+        await userEvent.click(screen.getByRole('button', { name: 'Tin đã ghim' }))
+        const pins = await screen.findByRole('complementary', { name: 'Tin đã ghim' })
+
+        await userEvent.click(await within(pins).findByText('Mình gửi đề năm ngoái'))
+
+        expect(await screen.findByRole('complementary', { name: 'Chat' })).toBeVisible()
+        expect(router.state.location.pathname).toBe(`/dm/dm-binh/${PINNED}`)
+    })
+})
+
+describe('Ô nổi khi thu nhỏ (C-48 › Ô nổi, R17)', () => {
+    const tile = () => screen.findByRole('region', { name: 'Cuộc gọi với Bình' })
+    // The window 1024 × 768 (jsdom lays nothing out): a page's Header 48 high, the call's dock strip from 708.
+    beforeEach(() => {
+        const rect = (top: number, bottom: number) =>
+            ({ top, bottom, left: 0, right: 1024, width: 1024, height: bottom - top, x: 0, y: top }) as DOMRect
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            if (this.closest('[aria-label="Đang gọi"]')) return rect(708, 768)
+            if (this.tagName === 'HEADER') return rect(0, 48)
+            if (this.tagName === 'SECTION') return rect(0, 708)
+            return rect(708, 708)
+        })
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    async function minimized() {
+        const view = renderAt('/dm/dm-binh', ['/study'])
+        await inCallWithBinh()
+        await userEvent.click(await screen.findByRole('button', { name: 'Thu nhỏ cuộc gọi' }))
+        await screen.findByRole('heading', { name: 'Học' })
+        return view
+    }
+
+    it('floats at the bottom right away from the call, their avatar when no camera, and opens the call again', async () => {
+        const { router } = await minimized()
+
+        const floating = await tile()
+        // 16 in from the content area's right, 16 above the dock strip.
+        expect(floating).toHaveStyle({ left: '768px', top: '557px', width: '240px', height: '135px' })
+        expect(within(floating).getByText('Bình')).toBeVisible()
+        expect(floating.querySelector('video')).toBeNull()
+
+        await userEvent.click(within(floating).getByRole('button', { name: 'Mở cuộc gọi với Bình' }))
+        expect(router.state.location.pathname).toBe('/dm/dm-binh')
+        await stage()
+        expect(screen.queryAllByRole('region', { name: 'Cuộc gọi với Bình' })).toHaveLength(1)
+    })
+
+    it('shows their picture when their camera is on, a rule while they speak', async () => {
+        lk.people = [inRoom('an', false), inRoom('binh', true)]
+        lk.speaking = ['binh']
+        await minimized()
+        const floating = await tile()
+        expect(floating.querySelector('video')).not.toBeNull()
+        expect(within(floating).getByText('Bình đang nói')).toBeInTheDocument()
+    })
+
+    it('goes to the next corner clockwise with Đổi góc, remembered for the next call', async () => {
+        await minimized()
+        await userEvent.click(within(await tile()).getByRole('button', { name: 'Đổi góc' }))
+        expect(await tile()).toHaveStyle({ left: '16px', top: '557px' })
+        await userEvent.click(within(await tile()).getByRole('button', { name: 'Đổi góc' }))
+        // 16 under the Header.
+        expect(await tile()).toHaveStyle({ left: '16px', top: '64px' })
+        expect(localStorage.getItem('call:tile-corner')).toBe('top-left')
+    })
+
+    it('snaps to the nearest corner when dragged and let go, and does not open the call', async () => {
+        const { router } = await minimized()
+        const floating = await tile()
+        const face = within(floating).getByRole('button', { name: 'Mở cuộc gọi với Bình' })
+
+        fireEvent.pointerDown(face, { button: 0, buttons: 1, clientX: 800, clientY: 650, pointerId: 1 })
+        fireEvent.pointerMove(face, { buttons: 1, clientX: 850, clientY: 600, pointerId: 1 })
+        expect(floating).toHaveStyle({ left: '818px', top: '507px' })
+        // Let go far from the last move (a quick flick): where it was let go counts, not the last move drawn.
+        fireEvent.pointerUp(floating, { clientX: 100, clientY: 100, pointerId: 1 })
+        fireEvent.click(face, { detail: 1 })
+
+        expect(floating).toHaveStyle({ left: '16px', top: '64px' })
+        expect(localStorage.getItem('call:tile-corner')).toBe('top-left')
+        expect(router.state.location.pathname).toBe('/study')
+
+        // Moved without the button held (let go outside the tile): nothing follows.
+        fireEvent.pointerDown(face, { button: 0, buttons: 1, clientX: 100, clientY: 100, pointerId: 2 })
+        fireEvent.pointerMove(face, { buttons: 0, clientX: 600, clientY: 600, pointerId: 2 })
+        expect(floating).toHaveStyle({ left: '16px', top: '64px' })
+        // The next real click opens the call: the drag's flag went with this press.
+        fireEvent.click(face, { detail: 1 })
+        expect(router.state.location.pathname).toBe('/dm/dm-binh')
+    })
+
+    it('hides with Ẩn ô until the call is over, the dock staying', async () => {
+        await minimized()
+        await userEvent.click(within(await tile()).getByRole('button', { name: 'Ẩn ô' }))
+
+        expect(screen.queryByRole('region', { name: 'Cuộc gọi với Bình' })).toBeNull()
+        const dock = screen.getByRole('region', { name: 'Đang gọi' })
+        // The focus to the dock's words, which open the call too.
+        expect(within(dock).getByRole('link')).toHaveFocus()
+    })
+})
+
+describe('Nghe ở trang khác (rà L9b)', () => {
+    it('opens the caller DM as the call is held, before the answer comes: no dock nor tile on the page left', async () => {
+        callsApi.acceptCall.mockReturnValue(new Promise<Call>(() => undefined))
+        const { router } = renderAt('/study')
+        await settled()
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+
+        await userEvent.click(await within(card).findByRole('button', { name: 'Nghe' }))
+
+        await waitFor(() => expect(callsApi.acceptCall).toHaveBeenCalledWith('c1'))
+        expect(router.state.location.pathname).toBe('/dm/dm-binh')
+        expect(screen.queryByRole('region', { name: 'Đang gọi' })).toBeNull()
+        expect(await stage()).toBeVisible()
+        expect(screen.getAllByRole('region', { name: 'Cuộc gọi với Bình' })).toHaveLength(1)
+    })
+})
+
+describe('Rà L9b: panel, Nghe thất bại, a11y', () => {
+    afterEach(() => wide(false))
+
+    it('keeps the chat closed for the rest of the call after going away and back (D-255 6a)', async () => {
+        wide(true)
+        renderAt('/dm/dm-binh', ['/study'])
+        await inCallWithBinh()
+        await userEvent.click(await screen.findByRole('button', { name: 'Chat' }))
+        expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Thu nhỏ cuộc gọi' }))
+        await screen.findByRole('heading', { name: 'Học' })
+        await userEvent.click(await screen.findByRole('button', { name: 'Mở cuộc gọi với Bình' }))
+
+        await stage()
+        expect(screen.queryByRole('complementary', { name: 'Chat' })).toBeNull()
+        expect(screen.getByRole('button', { name: 'Chat' })).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('goes back to the page it was answered on when the answer fails', async () => {
+        callsApi.acceptCall.mockRejectedValue(apiError(403, 'CANNOT_MESSAGE_USER'))
+        const { router } = renderAt('/study')
+        await settled()
+        heard('call.ringing', call('c1', 'ringing', false))
+        const card = await screen.findByRole('region', { name: 'Cuộc gọi đến' })
+
+        await userEvent.click(await within(card).findByRole('button', { name: 'Nghe' }))
+
+        expect(await screen.findByText('Không thể gọi cho người dùng này')).toBeVisible()
+        await waitFor(() => expect(router.state.location.pathname).toBe('/study'))
+    })
+
+    it('has no a11y violations on the video Stage with its chat, nor on the floating tile', async () => {
+        wide(true)
+        lk.people = [inRoom('an', true), inRoom('binh', true)]
+        renderAt('/dm/dm-binh', ['/study'])
+        await inCallWithBinh(true)
+        await screen.findByRole('complementary', { name: 'Chat' })
+        await expectNoA11yViolations()
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Thu nhỏ cuộc gọi' }))
+        await screen.findByRole('button', { name: 'Mở cuộc gọi với Bình' })
+        await expectNoA11yViolations()
     })
 })

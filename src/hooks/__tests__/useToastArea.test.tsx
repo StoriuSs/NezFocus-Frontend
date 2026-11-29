@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useRef } from 'react'
 import { act, render } from '@testing-library/react'
-import { toastPlace, useToastArea, useToastEdge, type ToastEdge } from '../useToastArea'
+import { toastPlace, useToastArea, useToastEdge, useToastFloat, type ToastEdge } from '../useToastArea'
 
 const VIEWPORT = { width: 1440, height: 900 }
-const NONE = { contentRight: null, barTop: null, liftTop: null, panelRight: null }
+const NONE = {
+    contentRight: null,
+    barTop: null,
+    liftTop: null,
+    floatTop: null,
+    panelRight: null,
+    contentLeft: null,
+    headerBottom: null,
+    contentBottom: null
+}
 
 describe('Where a toast sits (C-16)', () => {
     it('sits 24 from the corner of the window on a page with no content area to follow', () => {
@@ -27,6 +36,14 @@ describe('Where a toast sits (C-16)', () => {
 
     it('sits 8 above the "N new" button when it shows (06 message-deleted)', () => {
         expect(toastPlace({ ...NONE, barTop: 820, liftTop: 760 }, VIEWPORT, true).offset.bottom).toBe(900 - 760 + 8)
+    })
+
+    it('sits 16 above the floating tile of a call in a bottom corner, above the composer too (C-48)', () => {
+        expect(toastPlace({ ...NONE, barTop: 820, floatTop: 669 }, VIEWPORT, true).offset.bottom).toBe(900 - 669 + 16)
+        // The "N new" button under the tile: still above the tile.
+        expect(toastPlace({ ...NONE, barTop: 820, liftTop: 760, floatTop: 669 }, VIEWPORT, true).offset.bottom).toBe(
+            900 - 669 + 16
+        )
     })
 
     it('sits in the middle at the bottom below 1024, still above the composer', () => {
@@ -129,5 +146,23 @@ describe('The edges a toast follows', () => {
         expect(useToastArea.getState().liftTop).toBeNull()
         view.rerender(<Edge edge='liftTop' rect={{ top: 760, right: 1144 }} on />)
         expect(useToastArea.getState().liftTop).toBe(760)
+    })
+})
+
+describe('The content area for the floating tile of a call (C-48 › Ô nổi)', () => {
+    afterEach(() => useToastArea.setState(NONE))
+
+    it('says where the tile rests while it is on the page, and nothing once it goes', () => {
+        function Tile({ top }: { top: number | null }) {
+            useToastFloat(top)
+            return null
+        }
+        const view = render(<Tile top={669} />)
+        expect(useToastArea.getState().floatTop).toBe(669)
+        view.rerender(<Tile top={null} />)
+        expect(useToastArea.getState().floatTop).toBeNull()
+        view.rerender(<Tile top={64} />)
+        view.unmount()
+        expect(useToastArea.getState().floatTop).toBeNull()
     })
 })

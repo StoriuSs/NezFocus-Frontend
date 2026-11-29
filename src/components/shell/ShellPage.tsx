@@ -77,6 +77,11 @@ export function ShellPage({
     // The content area: toasts keep to its bottom right (C-16).
     const area = useRef<HTMLElement>(null)
     useToastEdge('contentRight', area)
+    // Its other edges, for a call's floating tile (C-48 › Ô nổi): it keeps to the area under the Header.
+    const header = useRef<HTMLElement>(null)
+    useToastEdge('contentLeft', area)
+    useToastEdge('contentBottom', area)
+    useToastEdge('headerBottom', header)
     const connection = shell?.connection ?? (reconnecting ? 'reconnecting' : null)
 
     return (
@@ -85,7 +90,10 @@ export function ShellPage({
                 ref={area}
                 className={cn('flex min-w-0 flex-1 flex-col', overlay !== undefined && 'relative', className)}
             >
-                <header className={cn('flex h-12 shrink-0 items-center gap-2 border-b px-4', bare && 'lg:hidden')}>
+                <header
+                    ref={header}
+                    className={cn('flex h-12 shrink-0 items-center gap-2 border-b px-4', bare && 'lg:hidden')}
+                >
                     {shell ? (
                         <WithTooltip label={t('shell.openNav')} side='bottom'>
                             <IconButton

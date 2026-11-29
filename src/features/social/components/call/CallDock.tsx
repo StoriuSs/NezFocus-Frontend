@@ -49,7 +49,13 @@ export default function CallDock({ tab, shape }: { tab: TabCall; shape: DockShap
     return (
         <DockFrame shape={shape} label={t('call.dock.region')}>
             <WithTooltip label={t('call.dock.open', { name })}>
-                <Link to={dmPath(call.dmId)} aria-label={`${name}, ${sub}`} className={dockLinkClass(shape)}>
+                {/* data-call-dock-open: where the focus goes as the floating tile is hidden (C-48 › Ô nổi). */}
+                <Link
+                    to={dmPath(call.dmId)}
+                    aria-label={`${name}, ${sub}`}
+                    className={dockLinkClass(shape)}
+                    data-call-dock-open
+                >
                     <span className={cn('flex min-w-0 items-center gap-1.5 text-body-sm', !strip && 'justify-between')}>
                         <span className='flex min-w-0 items-center gap-1.5 font-semibold text-text-primary'>
                             <Phone className='size-4 shrink-0 text-text-secondary' aria-hidden='true' />

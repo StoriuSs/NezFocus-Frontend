@@ -6,26 +6,59 @@ import { create } from 'zustand'
  * over the rail, the channel list or the right panel; 16 from its right edge,
  * 16 above the bar at the bottom of the page (the Composer; the room's
  * controls later), else 24 from the bottom; 8 above the "N new" button when it
- * shows; in the middle at the bottom below 1024.
+ * shows; 16 above a call's floating tile in a bottom corner on its side (C-48);
+ * in the middle at the bottom below 1024.
  *
  * The page's parts say where they are (`useToastEdge`), in the window's
- * coordinates; the Toaster reads them (`toastPlace`).
+ * coordinates; the Toaster reads them (`toastPlace`). The call's floating
+ * tile reads the content area from here too (D-255 6b): its left, right,
+ * the bottom of its Header and its own bottom (`contentBox` of `social`).
  */
 
 /**
  * The edges a toast follows: the content area's right, the top of the bottom
  * bar, the top of the "N new" button; and the inbox's right while it is open.
+ * The content area's left, the bottom of its Header and its bottom: for the
+ * floating tile.
  */
-export type ToastEdge = 'contentRight' | 'barTop' | 'liftTop' | 'panelRight'
+export type ToastEdge =
+    | 'contentRight'
+    | 'barTop'
+    | 'liftTop'
+    | 'panelRight'
+    | 'contentLeft'
+    | 'headerBottom'
+    | 'contentBottom'
 
-type ToastEdges = Record<ToastEdge, number | null>
+/** The edges, and the top of a call's floating tile where toasts keep above it (`useToastFloat`). */
+export type ToastEdges = Record<ToastEdge | 'floatTop', number | null>
 
-export const useToastArea = create<ToastEdges>(() => ({
+const NONE: ToastEdges = {
     contentRight: null,
     barTop: null,
     liftTop: null,
-    panelRight: null
-}))
+    floatTop: null,
+    panelRight: null,
+    contentLeft: null,
+    headerBottom: null,
+    contentBottom: null
+}
+
+export const useToastArea = create<ToastEdges>(() => ({ ...NONE }))
+
+/** Which side of its element an edge is: a top edge takes the highest of its elements. */
+const SIDE: Record<ToastEdge, 'left' | 'right' | 'top' | 'bottom'> = {
+    contentRight: 'right',
+    panelRight: 'right',
+    contentLeft: 'left',
+    headerBottom: 'bottom',
+    contentBottom: 'bottom',
+    barTop: 'top',
+    liftTop: 'top'
+}
+
+/** Where the floating tile will rest, said by it rather than read off it: it glides to a new corner. */
+let floatTop: number | null = null
 
 /**
  * The elements of each edge on the page now, the latest last. A right edge
@@ -39,14 +72,15 @@ const elements = new Map<ToastEdge, HTMLElement[]>()
  * moves the "N new" button up without changing its size.
  */
 function measure() {
-    const next: ToastEdges = { contentRight: null, barTop: null, liftTop: null, panelRight: null }
+    const next: ToastEdges = { ...NONE, floatTop }
     for (const [edge, held] of elements) {
         const latest = held.at(-1)
         if (!latest) continue
+        const side = SIDE[edge]
         next[edge] =
-            edge === 'contentRight' || edge === 'panelRight'
-                ? latest.getBoundingClientRect().right
-                : Math.min(...held.map((element) => element.getBoundingClientRect().top))
+            side === 'top'
+                ? Math.min(...held.map((element) => element.getBoundingClientRect().top))
+                : latest.getBoundingClientRect()[side]
     }
     useToastArea.setState(next)
 }
@@ -75,6 +109,21 @@ export function useToastEdge(edge: ToastEdge, ref: RefObject<HTMLElement | null>
     }, [edge, ref, on])
 }
 
+/**
+ * A call's floating tile in a bottom corner on the toasts' side (C-48 › Ô
+ * nổi): toasts keep 16 above `top`, where it rests; null: nowhere they go.
+ */
+export function useToastFloat(top: number | null): void {
+    useEffect(() => {
+        floatTop = top
+        measure()
+        return () => {
+            floatTop = null
+            measure()
+        }
+    }, [top])
+}
+
 /** Away from the window's edges on a page with nothing to follow. */
 const CORNER = 24
 /** From the content area's right and above the bottom bar. */
@@ -90,12 +139,13 @@ export interface ToastPlace {
 
 /** Sonner's position and offsets for the edges now, in a window `viewport` large; `wide`: 1024 or more. */
 export function toastPlace(edges: ToastEdges, viewport: { width: number; height: number }, wide: boolean): ToastPlace {
-    const bottom =
-        edges.liftTop !== null
-            ? viewport.height - edges.liftTop + ABOVE_BUTTON
-            : edges.barTop !== null
-              ? viewport.height - edges.barTop + GAP
-              : CORNER
+    // Above the highest of them: the "N new" button sits above the bar, a floating tile may sit above both.
+    const above = [
+        edges.liftTop !== null ? viewport.height - edges.liftTop + ABOVE_BUTTON : null,
+        edges.barTop !== null ? viewport.height - edges.barTop + GAP : null,
+        edges.floatTop !== null ? viewport.height - edges.floatTop + GAP : null
+    ].filter((one) => one !== null)
+    const bottom = above.length > 0 ? Math.max(...above) : CORNER
     if (!wide) {
         return edges.panelRight === null
             ? { position: 'bottom-center', offset: { left: CORNER, right: CORNER, bottom } }

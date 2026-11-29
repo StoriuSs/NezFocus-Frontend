@@ -35,7 +35,8 @@ export function useCallPress() {
     /** To a DM's page, unless on it already ("Thu nhỏ" goes back to the page before it, 09 S-CALL-01). */
     const toDm = useCallback(
         (dmId: string) => {
-            if (!isDmPage(here.current, dmId)) void navigate(dmPath(dmId))
+            // flushSync: in the same commit as the call this tab now holds, so the page left never shows its dock or tile.
+            if (!isDmPage(here.current, dmId)) void navigate(dmPath(dmId), { flushSync: true })
         },
         [navigate]
     )
@@ -56,9 +57,13 @@ export function useCallPress() {
     /** Calls the other one of a DM, its page opening. */
     const call = useCallback(
         async (dmId: string, video: boolean) => {
-            const { press, error } = await placeCall(video, () => start({ dmId, video }))
-            if (press === 'ok') toDm(dmId)
-            else said(press, error, false)
+            // To its page as this tab holds it: the dock and the floating tile never show here meanwhile.
+            const { press, error } = await placeCall(
+                video,
+                () => start({ dmId, video }),
+                () => toDm(dmId)
+            )
+            if (press !== 'ok') said(press, error, false)
         },
         [toDm, said, start]
     )
@@ -82,12 +87,17 @@ export function useCallPress() {
     /** Answers a call ringing to me, the caller's DM opening (09 S-CALL-02 › Đi tới). */
     const answer = useCallback(
         async (ringing: Call, video: boolean) => {
-            const { press, error } = await answerCall(ringing, video)
-            // Cancelled as it was answered: its word closed the card, nowhere to go.
-            if (press === 'ok' && useCallStore.getState().current?.call.id === ringing.id) toDm(ringing.dmId)
-            else if (press !== 'ok') said(press, error, true)
+            // To the caller's DM as this tab holds it, before the answer comes (no dock, no tile on this page meanwhile).
+            let moved = false
+            const { press, error } = await answerCall(ringing, video, () => {
+                moved = !isDmPage(here.current, ringing.dmId)
+                toDm(ringing.dmId)
+            })
+            // Not answered after all (refused, cancelled just now, no network): back to where it was pressed.
+            if (moved && useCallStore.getState().current?.call.id !== ringing.id) void navigate(-1)
+            if (press !== 'ok') said(press, error, true)
         },
-        [toDm, said]
+        [toDm, said, navigate]
     )
 
     return { call, callPerson, answer }

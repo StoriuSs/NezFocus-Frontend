@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Pin, UserRound } from 'lucide-react'
+import { MessageSquare, Pin, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/social'
 import { PageLoader } from '@/components/PageLoader'
@@ -9,14 +9,16 @@ import { RightPanel, usePanel } from '@/components/shell/RightPanel'
 import { ShellContext } from '@/components/shell/shell-context'
 import { ShellNotFound } from '@/components/shell/ShellNotFound'
 import { ShellPage } from '@/components/shell/ShellPage'
+import { CountBadge } from '@/components/ui/count-badge'
 import { IconButton } from '@/components/ui/icon-button'
 import { WithTooltip } from '@/components/ui/tooltip'
-import { ChannelChat, ChatDropZone, PinsPanel, type MentionSource } from '@/features/messaging'
+import { ChannelChat, ChatDropZone, PinsPanel, useChannelReadState, type MentionSource } from '@/features/messaging'
 import { ProfileTrigger } from '@/features/users'
 import { useDmList } from '../api/useDms'
 import { useMyCall } from '../api/useMyCall'
 import { useCallStore } from '../call.store'
 import { CallButtons } from '../components/call/CallButtons'
+import { useCallPanel } from '../hooks/useCallPanel'
 import { useCallPress } from '../hooks/useCallPress'
 import { useRelationships } from '../api/useRelationships'
 import { socialKeys } from '../api/keys'
@@ -69,7 +71,11 @@ const isId = (id: string | undefined): id is string =>
  * Calls (09 S-CALL-01, D-255): Gọi thoại · Gọi video in the Header where I
  * may message them; "Gọi lại" on a call's message. While this tab holds a
  * call of this DM, or for the seconds its result shows, the call's page
- * takes the content area (C-48; its chat in the right panel comes with L9b).
+ * takes the content area (C-48) and the chat goes to the right panel: [💬]
+ * between [📌] and [👤], one panel at a time (`useCallPanel`, R16); closed,
+ * [💬] has the number of their messages unread as a Badge. A pinned card
+ * then opens its message in the chat. The call over, the chat comes back to
+ * the content area and the slot to what it held before (the profile).
  */
 export default function DirectMessage() {
     const { dmId = '', messageId } = useParams()
@@ -176,10 +182,22 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
         void navigate(dmMessagePath(dm.id, pinnedId), { state: { focusMessage: !pins.docked } })
         if (!pins.docked) pins.close()
     }
+    // In a call the chat is in the panel: the card opens its message there, highlighted (C-48 › Panel phải).
+    const openPinnedInCall = (pinnedId: string) => {
+        void navigate(dmMessagePath(dm.id, pinnedId), { state: { focusMessage: true } })
+        calling.show('chat')
+    }
     // The same from one render to the next: the chat tells it once per refused message, not on each new `parts`.
     const onRefused = useCallback(() => void client.refetchQueries({ queryKey: socialKeys.dms() }), [client])
     // This tab's call of this DM, or its result: the call's page in place of the chat (C-48).
     const onCall = useCallStore((store) => store.current?.call.dmId === dm.id || store.result?.call.dmId === dm.id)
+    // The right panel while it shows: the chat, the pins, the profile, one at a time (C-48, R16).
+    const calling = useCallPanel()
+    const chatButton = useRef<HTMLButtonElement | null>(null)
+    const chatShown = onCall && calling.shown === 'chat'
+    // Closed, [💬] counts their messages unread (every message of a DM is about me: 07 Q11's rule, C-48).
+    const readState = useChannelReadState(dm.id)
+    const unread = onCall && !chatShown ? (readState?.unreadCount ?? 0) : 0
     // "Gọi lại" where a call may start: I may message them, online, no call of mine going on (09 S-CALL-01).
     const inCall = useMyCall((my) => my.current !== null).data ?? false
     const { call } = useCallPress()
@@ -209,6 +227,35 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
             callBack
         }),
         [person, standing, name, offline, busy, unblockPerson, onRefused, callBack]
+    )
+
+    // The chat: in the content area, or in the call's chat panel (one at a time, a new one each move: the draft is kept).
+    const chatView = (
+        <Suspense fallback={<PageLoader className='min-h-0 flex-1' />}>
+            <ChannelChat
+                channelId={dm.id}
+                serverId={null}
+                channelName={name}
+                permissions={permissions}
+                linkTo={linkTo}
+                readLink={links.readLink}
+                mentions={mentions}
+                target={target}
+                dm={parts}
+            />
+        </Suspense>
+    )
+    const profileView = (
+        <DmProfile
+            person={person}
+            name={name}
+            presence={showsPresence(standing) ? dm.presence : null}
+            activity={studies ? dm.activity : null}
+            relationship={relationship}
+            offline={offline}
+            moves={moves}
+            links={links}
+        />
     )
 
     return (
@@ -260,7 +307,7 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                     />
                 </ProfileTrigger>
             }
-            composer={standing === 'open' && !onCall}
+            composer={standing === 'open' && (!onCall || chatShown)}
             bodyClassName='flex flex-col overflow-y-hidden'
             overlay={
                 onCall ? undefined : (
@@ -273,16 +320,48 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                 <>
                     {standing === 'open' ? <CallButtons dmId={dm.id} offline={offline} /> : null}
                     <WithTooltip label={t('dm.pins')} side='bottom'>
-                        <IconButton ref={pinsButton} label={t('dm.pins')} on={pins.open} onClick={pins.toggle}>
+                        <IconButton
+                            ref={pinsButton}
+                            label={t('dm.pins')}
+                            on={onCall ? calling.shown === 'pins' : pins.open}
+                            onClick={onCall ? () => calling.pick('pins') : pins.toggle}
+                        >
                             <Pin />
                         </IconButton>
                     </WithTooltip>
+                    {onCall ? (
+                        <WithTooltip label={t('call.chat')} side='bottom'>
+                            <IconButton
+                                ref={chatButton}
+                                label={
+                                    unread > 0
+                                        ? tc('shell.unread.label', {
+                                              name: t('call.chat'),
+                                              state: t('call.chatUnread', { count: unread })
+                                          })
+                                        : t('call.chat')
+                                }
+                                on={chatShown}
+                                onClick={() => calling.pick('chat')}
+                                className='relative'
+                            >
+                                <MessageSquare />
+                                {unread > 0 ? (
+                                    <CountBadge
+                                        count={unread}
+                                        cutout='ring-bg'
+                                        className='pointer-events-none absolute -right-1 -top-1'
+                                    />
+                                ) : null}
+                            </IconButton>
+                        </WithTooltip>
+                    ) : null}
                     <WithTooltip label={t('profile.title')} side='bottom'>
                         <IconButton
                             ref={profileButton}
                             label={t('profile.title')}
-                            on={showProfile}
-                            onClick={toggleProfile}
+                            on={onCall ? calling.shown === 'profile' : showProfile}
+                            onClick={onCall ? () => calling.pick('profile') : toggleProfile}
                         >
                             <UserRound />
                         </IconButton>
@@ -290,7 +369,38 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                 </>
             }
             panel={
-                pins.open ? (
+                onCall ? (
+                    calling.shown === 'chat' ? (
+                        <RightPanel
+                            state={calling.stateOf('chat')}
+                            buttonRef={chatButton}
+                            title={t('call.chat')}
+                            bodyClassName='relative flex flex-col overflow-y-hidden p-0'
+                        >
+                            {standing === 'open' ? (
+                                <Suspense fallback={null}>
+                                    <ChatDropZone channelId={dm.id} channelName={name} dm permissions={permissions} />
+                                </Suspense>
+                            ) : null}
+                            {chatView}
+                        </RightPanel>
+                    ) : calling.shown === 'pins' ? (
+                        <RightPanel state={calling.stateOf('pins')} buttonRef={pinsButton} title={t('dm.pins')}>
+                            <Suspense fallback={<PageLoader className='min-h-0 py-6' />}>
+                                <PinsPanel channelId={dm.id} manage onOpen={openPinnedInCall} channel={links.channel} />
+                            </Suspense>
+                        </RightPanel>
+                    ) : calling.shown === 'profile' ? (
+                        <RightPanel
+                            state={calling.stateOf('profile')}
+                            buttonRef={profileButton}
+                            title={t('profile.title')}
+                            bodyClassName='p-4'
+                        >
+                            {profileView}
+                        </RightPanel>
+                    ) : null
+                ) : pins.open ? (
                     <RightPanel state={pins} buttonRef={pinsButton} title={t('dm.pins')}>
                         <Suspense fallback={<PageLoader className='min-h-0 py-6' />}>
                             <PinsPanel channelId={dm.id} manage onOpen={openPinned} channel={links.channel} />
@@ -303,16 +413,7 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                         title={t('profile.title')}
                         bodyClassName='p-4'
                     >
-                        <DmProfile
-                            person={person}
-                            name={name}
-                            presence={showsPresence(standing) ? dm.presence : null}
-                            activity={studies ? dm.activity : null}
-                            relationship={relationship}
-                            offline={offline}
-                            moves={moves}
-                            links={links}
-                        />
+                        {profileView}
                     </RightPanel>
                 )
             }
@@ -329,27 +430,12 @@ function DmChat({ dm, messageId }: { dm: Dm; messageId?: string }) {
                 <Suspense fallback={<PageLoader className='min-h-0 flex-1' />}>
                     <CallStage person={person} name={name} />
                 </Suspense>
-            ) : null}
-            <div
-                ref={chat}
-                data-call-hidden={onCall || undefined}
-                className={onCall ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}
-            >
-                {strip ? <FriendStrip kind={strip} name={name} offline={offline} moves={moves} /> : null}
-                <Suspense fallback={<PageLoader className='min-h-0 flex-1' />}>
-                    <ChannelChat
-                        channelId={dm.id}
-                        serverId={null}
-                        channelName={name}
-                        permissions={permissions}
-                        linkTo={linkTo}
-                        readLink={links.readLink}
-                        mentions={mentions}
-                        target={target}
-                        dm={parts}
-                    />
-                </Suspense>
-            </div>
+            ) : (
+                <div ref={chat} className='flex min-h-0 flex-1 flex-col'>
+                    {strip ? <FriendStrip kind={strip} name={name} offline={offline} moves={moves} /> : null}
+                    {chatView}
+                </div>
+            )}
         </ShellPage>
     )
 }

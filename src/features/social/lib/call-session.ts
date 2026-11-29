@@ -48,13 +48,25 @@ export function bindCallCache(client: QueryClient): void {
 /** A device held by another app stays off (S-MOD-04 `device-busy`); refused: blocked. */
 const shown = (answer: DeviceAnswer): DeviceState => (answer === 'busy' ? 'off' : answer)
 
-/** This tab holds `call` now, at `phase`: the mic on (D-106), the camera on for a video call. */
+/**
+ * This tab holds `call` now, at `phase`: the mic on (D-106), the camera on
+ * for a video call; the call's page with its chat open as a column (D-255
+ * 6a), the floating tile shown again.
+ */
 function hold(call: Call, phase: CallPhase, camera: boolean): void {
     holds += 1
     clearTimeout(resultTimer)
     keepCall(call.id)
     stopSignOut ??= onBeforeSignOut(signOutEnd)
-    set({ current: { call, phase }, mic: 'on', camera: camera ? 'on' : 'off', room: null, result: null })
+    set({
+        current: { call, phase },
+        mic: 'on',
+        camera: camera ? 'on' : 'off',
+        room: null,
+        result: null,
+        panel: 'chat',
+        tileHidden: false
+    })
 }
 
 /** Let go of the link, the storage and the sign-out flush (the call over, or never held). */
@@ -128,10 +140,13 @@ function outOfVoiceRoom(): void {
  * me in it; busy at once as a result. CANNOT_MESSAGE_USER: `cannot` (one
  * line for every reason, D-23). `start` sends `POST /dms/{id}/calls` (a
  * hook's idempotent mutation: one key per press, a retry the same).
+ * `onHeld`: as this tab holds it, in the same update (the DM's page opening
+ * then, the dock and the floating tile never show on the page left).
  */
 export async function placeCall(
     video: boolean,
-    start: () => Promise<Call>
+    start: () => Promise<Call>,
+    onHeld?: () => void
 ): Promise<{ press: CallPress; error?: unknown }> {
     if (get().current) return { press: 'in-progress' }
     if ((await askMicrophone()) === 'blocked') return { press: 'mic-blocked' }
@@ -151,6 +166,7 @@ export async function placeCall(
     // A call that never rang (busy) leaves the voice room as it was.
     if (isOpenCall(latest)) outOfVoiceRoom()
     hold(latest, 'calling', video)
+    onHeld?.()
     callHeard(latest)
     return { press: 'ok' }
 }
@@ -158,12 +174,20 @@ export async function placeCall(
 /**
  * Answers a call ringing to me (C-49 Nghe / Nghe có video): held by this tab
  * before the answer comes, so `call.updated` is this tab's; then the media
- * link. No longer ringing (cancelled just now): nothing, its word closes the card.
+ * link. No longer ringing (cancelled just now): let go, its word closes the
+ * card. `onHeld`: as this tab holds it, before the answer (the caller's DM
+ * opening then: no dock nor floating tile on the page left meanwhile; the
+ * caller goes back once it is not answered after all).
  */
-export async function answerCall(call: Call, video: boolean): Promise<{ press: CallPress; error?: unknown }> {
+export async function answerCall(
+    call: Call,
+    video: boolean,
+    onHeld?: () => void
+): Promise<{ press: CallPress; error?: unknown }> {
     if (get().current) return { press: 'in-progress' }
     if ((await askMicrophone()) === 'blocked') return { press: 'mic-blocked' }
     hold(call, 'joining', video)
+    onHeld?.()
     let answered: Call
     try {
         answered = newestOf(seen, await acceptCall(call.id))
@@ -346,5 +370,14 @@ export function resetCallSession(): void {
     stopSignOut?.()
     stopSignOut = null
     cache = null
-    set({ current: null, mic: 'off', camera: 'off', room: null, result: null, notice: null })
+    set({
+        current: null,
+        mic: 'off',
+        camera: 'off',
+        room: null,
+        result: null,
+        notice: null,
+        panel: 'chat',
+        tileHidden: false
+    })
 }

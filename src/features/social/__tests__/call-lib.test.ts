@@ -2,6 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NO_CALL, calledMe, newestOf, stillNews, withCall } from '../lib/call-cache'
 import { callToRejoin, keepCall, resetCallRejoin } from '../lib/call-keep'
 import { callClock, callResultOf, callSeconds } from '../lib/call-result'
+import {
+    contentBox,
+    keepCorner,
+    nearestCorner,
+    nextCorner,
+    readCorner,
+    SELF_TILE,
+    tileSpot,
+    videoLayout
+} from '../lib/call-layout'
 import type { Call } from '../types'
 
 const BINH = { id: 'binh', username: 'binh.tran', displayName: 'Bình', avatarUrl: null }
@@ -139,5 +149,85 @@ describe('the call this tab holds, for a reload (D-255)', () => {
         navigation('navigate')
         keepCall('c1')
         expect(callToRejoin()).toBeNull()
+    })
+})
+
+const NO_EDGES = {
+    contentRight: null,
+    barTop: null,
+    liftTop: null,
+    floatTop: null,
+    panelRight: null,
+    contentLeft: null,
+    headerBottom: null,
+    contentBottom: null
+}
+
+describe('Bố cục video và ô nổi (C-48)', () => {
+    afterEach(() => localStorage.clear())
+
+    it('makes their tile the largest 16:9 the Stage holds, mine under it while there is room (R15)', () => {
+        // 1440 × 900 with the chat panel: a Stage 800 wide, 690 high inside its 24.
+        expect(videoLayout({ width: 800, height: 690 }, SELF_TILE)).toEqual({
+            large: { width: 800, height: 450 },
+            over: false
+        })
+        // Bound by the height in a wide, low Stage.
+        expect(videoLayout({ width: 1200, height: 360 }, SELF_TILE).large).toEqual({ width: 640, height: 360 })
+    })
+
+    it('keeps the large tile as large and puts mine over its corner when the Stage is too low (1366 × 768)', () => {
+        expect(videoLayout({ width: 726, height: 518 }, SELF_TILE)).toEqual({
+            large: { width: 726, height: 408 },
+            over: true
+        })
+        // Exactly room for both: still under it.
+        expect(videoLayout({ width: 800, height: 450 + 16 + 108 }, SELF_TILE).over).toBe(false)
+    })
+
+    it('keeps to the area under the Header, above the Composer; the window where no page says it', () => {
+        expect(
+            contentBox(
+                {
+                    ...NO_EDGES,
+                    contentLeft: 312,
+                    contentRight: 1160,
+                    headerBottom: 48,
+                    contentBottom: 900,
+                    barTop: 820
+                },
+                { width: 1440, height: 900 }
+            )
+        ).toEqual({ left: 312, top: 48, right: 1160, bottom: 820 })
+        expect(contentBox(NO_EDGES, { width: 1440, height: 900 })).toEqual({
+            left: 0,
+            top: 0,
+            right: 1440,
+            bottom: 900
+        })
+    })
+
+    it('goes round the corners clockwise for Đổi góc', () => {
+        expect(nextCorner('bottom-right')).toBe('bottom-left')
+        expect(nextCorner('bottom-left')).toBe('top-left')
+        expect(nextCorner('top-left')).toBe('top-right')
+        expect(nextCorner('top-right')).toBe('bottom-right')
+    })
+
+    it('places the tile 16 in from the corner of the content area, and finds the corner nearest a drop', () => {
+        const area = { left: 312, top: 48, right: 1160, bottom: 820 }
+        expect(tileSpot('bottom-right', area)).toEqual({ left: 1160 - 16 - 240, top: 820 - 16 - 135 })
+        expect(tileSpot('top-left', area)).toEqual({ left: 328, top: 64 })
+        expect(nearestCorner({ x: 400, y: 100 }, area)).toBe('top-left')
+        expect(nearestCorner({ x: 1000, y: 700 }, area)).toBe('bottom-right')
+        expect(nearestCorner({ x: 400, y: 700 }, area)).toBe('bottom-left')
+    })
+
+    it('remembers the corner in this browser, the bottom right at first or when what is kept is not a corner', () => {
+        expect(readCorner()).toBe('bottom-right')
+        keepCorner('top-left')
+        expect(readCorner()).toBe('top-left')
+        localStorage.setItem('call:tile-corner', 'middle')
+        expect(readCorner()).toBe('bottom-right')
     })
 })

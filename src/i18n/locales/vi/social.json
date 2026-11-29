@@ -204,6 +204,13 @@
         "dock": {
             "region": "Đang gọi",
             "open": "Mở cuộc gọi với {{name}}"
-        }
+        },
+        "tile": {
+            "move": "Đổi góc",
+            "hide": "Ẩn ô"
+        },
+        "chat": "Chat",
+        "chatUnread_one": "{{count}} tin mới",
+        "chatUnread_other": "{{count}} tin mới"
     }
 }

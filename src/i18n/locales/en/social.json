@@ -204,6 +204,13 @@
         "dock": {
             "region": "In a call",
             "open": "Open the call with {{name}}"
-        }
+        },
+        "tile": {
+            "move": "Change corner",
+            "hide": "Hide tile"
+        },
+        "chat": "Chat",
+        "chatUnread_one": "{{count}} new message",
+        "chatUnread_other": "{{count}} new messages"
     }
 }

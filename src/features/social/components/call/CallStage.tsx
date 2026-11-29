@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { RoomContext, useIsSpeaking, useParticipants } from '@livekit/components-react'
 import type { Participant } from 'livekit-client'
@@ -8,15 +8,18 @@ import '@/i18n/social'
 import { Button } from '@/components/ui/button'
 import { RoomControl, useMicShortcut, type MicControl } from '@/features/voice'
 import { useProfile } from '@/features/users'
+import { LIST_SHOWS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { serverNow } from '@/lib/server-clock'
 import { useCallStore, type TabCall } from '../../call.store'
 import { useCallPress } from '../../hooks/useCallPress'
+import { SELF_TILE, SELF_TILE_NARROW, videoLayout, type Size } from '../../lib/call-layout'
 import { callClock, type CallResult } from '../../lib/call-result'
 import { dismissResult, hangUp, switchCallCamera, switchCallMic } from '../../lib/call-session'
 import { friendsPath } from '../../lib/paths'
 import type { SocialPerson } from '../../types'
 import { PersonAvatar } from '../PersonAvatar'
 import { CallHalo } from './CallHalo'
+import { CallTile, cameraOf, LiveTile } from './CallTile'
 import { DANGER, PRESSED } from './call-tones'
 import { resultWords } from './result-words'
 
@@ -47,8 +50,11 @@ const SPEAKING = { boxShadow: '0 0 0 2px rgb(var(--bg)), 0 0 0 4px rgb(var(--tex
  * · Thu nhỏ · (24) · Kết thúc / Hủy (`danger`). Over: their avatar and what
  * came of it, "Gọi lại" · "Đóng" where one may try again (C-48 › Kết quả).
  *
- * Video (the large tile, one's own under it) comes with L9b: the camera may be
- * on, the Stage still shows the avatars. Esc does not hang up.
+ * Video, once a camera of either side sends a picture (C-48, 09 R15 / R16):
+ * the other one's tile the largest 16:9 the Stage holds, one's own 192 × 108
+ * (144 × 81 below 1024) under it flush right, or over its corner when the
+ * Stage is too low; a camera off: the avatar on `surface-2`, in the same
+ * place. Esc does not hang up.
  */
 export default function CallStage({ person, name }: { person: SocialPerson; name: string }) {
     const { t } = useTranslation('social')
@@ -67,7 +73,7 @@ export default function CallStage({ person, name }: { person: SocialPerson; name
     const step = shownResult ? 'result' : shownTab ? 'live' : 'none'
     useEffect(() => {
         const focused = document.activeElement
-        if (!focused || focused === document.body || focused.closest('[data-call-hidden]')) page.current?.focus()
+        if (!focused || focused === document.body) page.current?.focus()
     }, [step])
     return (
         <div ref={page} tabIndex={-1} className='flex min-h-0 flex-1 flex-col focus-visible:outline-none'>
@@ -107,7 +113,7 @@ function LiveStage({ tab, person, name }: { tab: TabCall; person: SocialPerson; 
                     <Face person={person} name={name} halo />
                 ) : room ? (
                     <RoomContext.Provider value={room}>
-                        <LivePeople person={person} name={name} />
+                        <LiveCall person={person} name={name} />
                     </RoomContext.Provider>
                 ) : (
                     <People person={person} name={name} />
@@ -187,11 +193,74 @@ function useSecond(): number {
     return now
 }
 
-/** Me and them, as LiveKit has us: who speaks, whether they muted. */
-function LivePeople({ person, name }: { person: SocialPerson; name: string }) {
+/** In the call's room: the video Stage once a camera of either side sends a picture, else the avatars. */
+function LiveCall({ person, name }: { person: SocialPerson; name: string }) {
     const participants = useParticipants()
     const self = participants.find((one) => one.isLocal)
     const other = participants.find((one) => !one.isLocal)
+    if (cameraOf(self) || cameraOf(other)) return <VideoStage self={self} other={other} person={person} name={name} />
+    return <LivePeople self={self} other={other} person={person} name={name} />
+}
+
+type Present = { self?: Participant; other?: Participant; person: SocialPerson; name: string }
+
+/** The element's inner size, measured again as it changes. */
+function useInnerSize(ref: RefObject<HTMLElement | null>): Size | null {
+    const [size, setSize] = useState<Size | null>(null)
+    useEffect(() => {
+        const element = ref.current
+        if (!element) return
+        const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
+        measure()
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+        observer?.observe(element)
+        return () => observer?.disconnect()
+    }, [ref])
+    return size
+}
+
+/**
+ * The video Stage (C-48): the other one's tile, the largest 16:9 the room
+ * holds; one's own under it flush right, 16 apart, or over its bottom right
+ * corner, 16 in, when the room is too low for both (`videoLayout`); the
+ * whole of it centred.
+ */
+function VideoStage({ self, other, person, name }: Present) {
+    const { t } = useTranslation('social')
+    const me = useMe()
+    const room = useRef<HTMLDivElement>(null)
+    const size = useInnerSize(room)
+    // 144 × 81 at 768 (C-48), below the list column's 1024.
+    const own = useMediaQuery(LIST_SHOWS) ? SELF_TILE : SELF_TILE_NARROW
+    const { large, over } = videoLayout(size ?? { width: 0, height: 0 }, own)
+    const selfTile: CSSProperties = over ? { ...own, position: 'absolute', right: 16, bottom: 16 } : own
+    return (
+        <div ref={room} className='flex min-h-0 w-full flex-1 flex-col items-center justify-center'>
+            {size ? (
+                <div className='relative flex flex-col gap-4' style={{ alignItems: 'flex-end' }}>
+                    {other ? (
+                        <LiveTile participant={other} person={person} name={name} avatar={120} whole style={large} />
+                    ) : (
+                        <CallTile person={person} name={name} avatar={120} style={large} />
+                    )}
+                    {self ? (
+                        <LiveTile
+                            participant={self}
+                            person={me}
+                            name={t('call.you')}
+                            self
+                            avatar={40}
+                            style={selfTile}
+                        />
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    )
+}
+
+/** Me and them, as LiveKit has us: who speaks, whether they muted. */
+function LivePeople({ self, other, person, name }: Present) {
     return (
         <div className='flex items-start' style={PEOPLE}>
             {self ? <LiveFace participant={self} /> : <MyFace speaking={false} />}
@@ -220,16 +289,20 @@ function People({ person, name }: { person: SocialPerson; name: string }) {
     )
 }
 
-function MyFace({ speaking }: { speaking: boolean }) {
-    const { t } = useTranslation('social')
+/** Me, as a person of the call. */
+function useMe(): SocialPerson {
     const profile = useProfile().data
-    const me: SocialPerson = {
+    return {
         id: profile?.id ?? '',
         username: profile?.username ?? null,
         displayName: profile?.displayName ?? null,
         avatarUrl: profile?.avatarUrl ?? null
     }
-    return <Face person={me} name={t('call.you')} speaking={speaking} />
+}
+
+function MyFace({ speaking }: { speaking: boolean }) {
+    const { t } = useTranslation('social')
+    return <Face person={useMe()} name={t('call.you')} speaking={speaking} />
 }
 
 /**

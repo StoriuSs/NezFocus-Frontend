@@ -45,8 +45,10 @@ export { dmPath, friendsPath, isMessagesPath, messagesPlaceOf, SOCIAL_PATHS } fr
  * 1-1 calls (09 S-CALL-01 / 02, D-255): `CallWatch`, mounted once by the
  * AppShell (my calls kept live, the incoming card, the ring, the tab's
  * title, a reload going back in); the call's dock (C-09 `call`), over the
- * Solo's in the list column and the strips. The card and the dock are lazy.
+ * Solo's in the list column and the strips; its floating tile (C-48 › Ô
+ * nổi) over the content area. The card, the dock and the tile are lazy.
  */
 export { CallWatch } from './components/call/CallWatch'
 export { CallDockSlot } from './components/call/CallDockSlot'
+export { CallTileSlot } from './components/call/CallTileSlot'
 export type { ActivityUpdated, FriendsTab, PersonProfile, Relationship, SocialPerson } from './types'

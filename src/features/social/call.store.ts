@@ -24,6 +24,9 @@ export type CallNotice =
     /** Answered in another tab of mine: "Đã nghe máy ở tab khác". */
     | { kind: 'answered-elsewhere'; call: Call }
 
+/** The right panel of the call's page (C-48, R16): one at a time. */
+export type CallPanel = 'chat' | 'pins' | 'profile'
+
 interface CallState {
     current: TabCall | null
     /** This tab's mic in the call: on as one calls or answers (D-106). */
@@ -35,6 +38,14 @@ interface CallState {
     /** What the call's page says once it is over, for a few seconds (C-48 › Kết quả). */
     result: CallResult | null
     notice: (CallNotice & { at: number }) | null
+    /**
+     * The right panel of the call's page as a column (≥ 1280): the chat at
+     * each new call (D-255 6a), what one picks then for the rest of it; null:
+     * closed, the Stage wider.
+     */
+    panel: CallPanel | null
+    /** "Ẩn ô" on the floating tile: hidden until the call is over (C-48 › Ô nổi). */
+    tileHidden: boolean
 }
 
 export const useCallStore = create<CallState>(() => ({
@@ -43,5 +54,7 @@ export const useCallStore = create<CallState>(() => ({
     camera: 'off',
     room: null,
     result: null,
-    notice: null
+    notice: null,
+    panel: 'chat',
+    tileHidden: false
 }))
