@@ -148,6 +148,9 @@
 // here: the help to turn the mic or camera back on, shared by the room and a
 // 1-1 call, now a chunk of its own; LiveKit's link telling when the others
 // lose it; reading the browser's mic permission; about 100 B kept for CI).
+// M6 A3-a (30/11/2026): Initial CSS raised to 9.99 kB (9988 B): `box-content`
+// on the settings pages' wrappers, so `max-w-settings` (720) is the width of
+// their content with the padding outside it, as in the frames.
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -254,7 +257,7 @@ for (const [name, paths] of [
 
 export default [
     { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '247.60 kB' },
-    { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.98 kB' },
+    { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.99 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
