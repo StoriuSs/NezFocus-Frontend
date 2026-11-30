@@ -168,6 +168,11 @@
 // export of the invitation to turn them on; the invitation itself, its words
 // and the settings save stay out of the first download; about 100 B kept for
 // CI).
+// M7 L4b (01/12/2026, D-263): Voice JS raised to 219.17 kB (219.07 kB: the
+// room's name and page, and the Solo's, handed to the session's cues for the
+// browser's phase notices, in the chunks the shell shares with the room's
+// page; the notices themselves are in the cues' own chunk; about 100 B kept
+// for CI).
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -281,7 +286,7 @@ export default [
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
-    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.98 kB' },
+    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '219.17 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
     { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' },
     { name: 'Public CSS (gzip)', path: publicCss, gzip: true, limit: '952 B' }
