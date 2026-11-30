@@ -794,6 +794,8 @@ describe('Lời mời kết bạn trong hộp thư (06 C-29, D-110, D-111, D-248
         expect(item).toHaveTextContent('“Mình là Giang lớp K22, xin vào nhóm ôn cùng nhé”')
         expect(item).toHaveTextContent('giang.vo')
         expect(within(item).getByRole('button', { name: 'Chấp nhận' })).toBeInTheDocument()
+        // Button secondary S of 06 (outlined, `primary` words), as on the Friends page's row.
+        expect(within(item).getByRole('button', { name: 'Từ chối' })).toHaveClass('border', 'text-primary')
         expect(row(/Giang đã chấp nhận lời mời kết bạn/)).toHaveAttribute('href', '/friends?tab=all')
         await expectNoA11yViolations(container)
     })

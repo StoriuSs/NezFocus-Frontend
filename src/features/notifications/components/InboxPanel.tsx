@@ -298,7 +298,7 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
                 {gate(
                     <Button
                         size='sm'
-                        variant='secondary'
+                        variant='outline'
                         tabIndex={tabStop}
                         disabled={offline}
                         onClick={() =>

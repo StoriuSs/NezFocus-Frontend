@@ -514,11 +514,7 @@ function ResultStage({ result, person, name }: { result: CallResult; person: Soc
             <p className='text-center text-title-2 font-semibold text-text-primary'>{said}</p>
             {result.buttons ? (
                 <div className='flex items-center gap-2'>
-                    <Button
-                        variant='secondary'
-                        size='sm'
-                        onClick={() => void call(result.call.dmId, result.call.video)}
-                    >
+                    <Button variant='outline' size='sm' onClick={() => void call(result.call.dmId, result.call.video)}>
                         <Phone aria-hidden='true' />
                         {t('call.callAgain')}
                     </Button>

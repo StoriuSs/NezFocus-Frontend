@@ -365,6 +365,8 @@ describe('Gọi đi từ DM (09 S-CALL-01)', () => {
 
         const page = await stage()
         expect(await within(page).findByText('Cuộc gọi bị từ chối')).toBeVisible()
+        // Button secondary S of 09 (outlined, frame declined), as the DM's other secondary buttons.
+        expect(within(page).getByRole('button', { name: 'Gọi lại' })).toHaveClass('border', 'text-primary')
         callsApi.startCall.mockResolvedValue(call('c2', 'ringing', true, { video: true }))
         await userEvent.click(within(page).getByRole('button', { name: 'Gọi lại' }))
         expect(callsApi.startCall).toHaveBeenLastCalledWith('dm-binh', true, expect.any(String))
