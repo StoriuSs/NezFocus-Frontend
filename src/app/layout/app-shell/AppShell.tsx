@@ -12,6 +12,7 @@ import { useChannelDialogs } from '@/features/servers/channel-dialogs.store'
 import { useInviteDialogs } from '@/features/servers/invite-dialogs.store'
 import { useMembershipDialogs } from '@/features/servers/membership-dialogs.store'
 import { useServerRemovals } from '@/features/servers/server-removals.store'
+import { useQuickSwitcher } from '@/features/servers/quick-switcher.store'
 import { useHostLeave } from '@/features/study/host-leave.store'
 import { useSoloYield } from '@/features/study/solo-yield.store'
 import { useRemovedWhileAway } from '@/features/servers/hooks/useRemovedWhileAway'
@@ -41,11 +42,13 @@ import {
     useChatLinks,
     useJoinedSession,
     useRoomLookup,
+    useRememberPlace,
     useServers,
     useVoiceRooms
 } from '@/features/servers'
 import { SoloDockSlot, SoloWatch } from '@/features/study'
 import { useTitleCount } from '@/hooks/useDocumentTitle'
+import { useOverlayShortcut } from '@/hooks/useOverlayShortcut'
 import { useRefuseFileDrops } from '@/hooks/useRefuseFileDrops'
 import { cn } from '@/lib/utils'
 import { ListColumn } from './ListColumn'
@@ -76,6 +79,9 @@ const SoloYieldDialog = lazy(() => import('@/features/study/components/SoloYield
 // takes this tab out of its room (09 S-CALL-01, VC-02, D-255 7), the same way.
 const CallYieldDialog = lazy(() => import('@/features/voice/components/CallYieldDialog'))
 const LeaveForCallDialog = lazy(() => import('@/features/social/components/call/LeaveForCallDialog'))
+// Ctrl+K's quick switcher (S-CHAT-06) and Ctrl+/'s list of keys (S-CHAT-07), loaded the first time each opens.
+const QuickSwitcher = lazy(() => import('@/features/servers/components/quick-switcher/QuickSwitcher'))
+const ShortcutsDialog = lazy(() => import('@/components/shell/ShortcutsDialog'))
 // A task's detail on any page with `?task=` (05 Q6, S-TASK-02), loaded the first time one opens.
 const TaskDetailRoute = lazy(() => import('@/features/servers/components/TaskDetailRoute'))
 
@@ -131,6 +137,10 @@ export default function AppShell() {
     const askingCallYield = useCallYield((state) => state.asking !== null)
     const askingLeaveForCall = useLeaveForCall((state) => state.asking !== null)
     const joinedSessionId = useJoinedSession()?.id ?? null
+    const switching = useQuickSwitcher((state) => state.open)
+    const setSwitching = useQuickSwitcher((state) => state.setOpen)
+    const [listingKeys, setListingKeys] = useState(false)
+    const closeKeys = useCallback(() => setListingKeys(false), [])
     const [params, setParams] = useSearchParams()
     const openTask = params.get('task')
     const closeTask = useCallback(
@@ -163,6 +173,11 @@ export default function AppShell() {
     // A file dropped where nothing takes it does nothing, on every page: the browser
     // would open it in place of the app, and leave the room with it (M4 L6b-a).
     useRefuseFileDrops()
+    // Ctrl+K and Ctrl+/ on every page, even while typing, never over another dialog (S-CHAT-06 K7, S-CHAT-07).
+    useOverlayShortcut('k', switching, setSwitching)
+    useOverlayShortcut('/', listingKeys, setListingKeys)
+    // Each channel, room and DM opened, for the quick switcher's "Gần đây" (K3).
+    useRememberPlace()
     const connection = useConnectionBanner()
     // The tab title starts with every mention still unread, whatever the page (REQ-MSG-09, X-01):
     // in the channels the server list shows (a server left, a channel deleted, no longer counts),
@@ -303,6 +318,16 @@ export default function AppShell() {
             {removed ? (
                 <Suspense fallback={null}>
                     <RemovedDialog />
+                </Suspense>
+            ) : null}
+            {switching ? (
+                <Suspense fallback={null}>
+                    <QuickSwitcher />
+                </Suspense>
+            ) : null}
+            {listingKeys ? (
+                <Suspense fallback={null}>
+                    <ShortcutsDialog onClose={closeKeys} />
                 </Suspense>
             ) : null}
             {openTask ? (

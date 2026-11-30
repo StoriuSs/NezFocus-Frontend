@@ -21,6 +21,7 @@ import { TaskBoard } from '@/features/tasks'
 import { useProfile } from '@/features/users'
 import { RoomPeopleList, useVoiceStore, VoiceRoomView } from '@/features/voice'
 import { MemberPanel } from '../components/member-panel/MemberPanel'
+import { QuickSwitchButton } from '../components/quick-switcher/QuickSwitchButton'
 import { HostChip, RoomViewSwitch } from '../components/RoomHeader'
 import { useServers } from '../api/useServers'
 import { useTaskBoardPlace } from '../api/useTaskBoardPlace'
@@ -484,6 +485,7 @@ function TextChannel({ server, channel, messageId }: { server: Server; channel: 
             }
             actions={
                 <>
+                    <QuickSwitchButton />
                     <WithTooltip label={t('channel.pins')} side='bottom'>
                         <IconButton ref={pinsButton} label={t('channel.pins')} on={showPins} onClick={togglePins}>
                             <Pin />

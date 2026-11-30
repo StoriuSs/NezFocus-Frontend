@@ -272,6 +272,25 @@
       "mentions_one": "{{count}} unread mention of you",
       "mentions_other": "{{count}} unread mentions of you",
       "messages": "unread messages"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "groups": {
+        "general": "GENERAL",
+        "messages": "MESSAGES",
+        "rooms": "STUDY ROOMS"
+      },
+      "rows": {
+        "quickSwitch": "Quick switcher",
+        "shortcuts": "Open the list of shortcuts",
+        "escape": "Close a dialog, menu or sheet · cancel an edit or a reply",
+        "send": "Send a message",
+        "newLine": "New line",
+        "editLast": "Edit your last message (when the message box is empty)",
+        "moveBetween": "Move between messages (when the message list has focus)",
+        "messageMenu": "Open the menu of the selected message",
+        "mic": "Mute or unmute (in a room or a call)"
+      }
     }
   },
   "timeZone": {

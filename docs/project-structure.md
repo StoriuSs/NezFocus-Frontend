@@ -83,6 +83,9 @@ react-starter/
     │   │   │                  #   Solo page's friends studying, FriendsStudying, lazy from the index, D-254),
     │   │   │                  #   dialogs/ (channels, categories; RadioChoices, the radio rows of who may post / start;
     │   │   │                  #   a room's study part),
+    │   │   │                  #   quick-switcher/ (Ctrl+K, S-CHAT-06: QuickSwitcher, lazy from the AppShell,
+    │   │   │                  #   QuickRow, QuickSwitchButton on a text channel's Header; the search in
+    │   │   │                  #   lib/quick-places.ts, "Gần đây" in lib/recent-places.ts),
     │   │   │                  #   invites/, membership/ (leave, hand over, delete;
     │   │   │                  #   RemovedDialog: kicked or banned, 11 S-MOD-02),
     │   │   │                  #   settings/ (ServerNameForm, ServerIconSetting, WelcomeChannelSetting, OwnerSettings,
@@ -244,7 +247,9 @@ react-starter/
     │       └── index.ts       # What other features may import
     ├── hooks/                 # Shared hooks: useTheme, useMediaQuery, useDebouncedValue, useCountdown, useMinuteClock,
     │                          #   useDocumentTitle, useIdempotentMutation, useToastArea (where toasts sit), useBrowserOnline,
-    │                          #   useRefuseFileDrops (files dropped where nothing takes them do nothing; run by the AppShell)
+    │                          #   useRefuseFileDrops (files dropped where nothing takes them do nothing; run by the AppShell),
+    │                          #   useOverlayShortcut (Ctrl+K / Ctrl+/ open their box, S-CHAT-06 / 07), useFocusBack (a box a
+    │                          #   key opened gives the focus back as it closes)
     ├── i18n/                  # i18next setup and the translation catalogues (settings.ts, deletion.ts, servers.ts: words loaded with their pages)
     ├── lib/                   # Shared, feature-free: the API client, and friends
     ├── pages/                 # Pages that belong to no feature: Study, StudySolo, StudyStatsPage, NotFound
@@ -360,6 +365,8 @@ Shared and feature-free.
 | `idempotency.ts` | Makes an `Idempotency-Key` value; `src/hooks/useIdempotentMutation.ts` keeps one per user intent |
 | `query-client.ts` | TanStack Query defaults: what gets retried, and one error toast per failed mutation |
 | `error-tracking.ts`, `error-sdk.ts` | Sentry: loaded only when a DSN is set, and what is scrubbed — see [error-tracking.md](./error-tracking.md) |
+| `shortcuts.ts` | The app's shortcut keys (DESIGN.md › Platform & Input): `isShortcut` (Ctrl / ⌘ + K or /, by the key's place only on a keyboard typing no Latin character there), `overlayOpen` (another dialog or menu open), `keysText` (⌘ in place of Ctrl on a Mac) |
+| `favicon.ts` | `showUnreadDot()`: the tab's icon with the unread dot while the title has a number (D-42), two still files in `public/` |
 | `safe-storage.ts` | `localStorage` and `sessionStorage` that do not throw when site data is blocked |
 | `navigation.ts` | A full page load (`hardNavigate`), e.g. after signing out |
 | `utils.ts` | `cn()`, which merges Tailwind classes; `folded()`, how a search compares words (no case, no accents, đ as d) |

@@ -23,8 +23,9 @@ every page shows. Components used by one feature only live in that feature's
 src/components/
 ├── ui/                    # shadcn/ui primitives (button, dialog, input, tooltip…)
 │                          # and icon-button, presence-dot, count-badge, select, combobox, option-cards, empty-state,
-│                          # avatar-stack (avatars overlapping, C-03: a task's people, the Study pages' friends, C-44)
-├── shell/                 # ShellPage, RightPanel + usePanel, shell-context, ShellNotFound (S-MOD-06 in the AppShell), PhaseTag (a study phase, C-19 S; `waiting`: "Hết giờ nghỉ") + PhaseLeft (" · còn 18 phút" after it: the channel list, the Study page's rooms and Solo block), DockFrame (the frame of a dock, C-09: the voice room's and the Solo's, D-234)
+│                          # avatar-stack (avatars overlapping, C-03: a task's people, the Study pages' friends, C-44),
+│                          # kbd (a key or a combination, C-02 › Kbd)
+├── shell/                 # ShellPage, RightPanel + usePanel, shell-context, ShellNotFound (S-MOD-06 in the AppShell), PhaseTag (a study phase, C-19 S; `waiting`: "Hết giờ nghỉ") + PhaseLeft (" · còn 18 phút" after it: the channel list, the Study page's rooms and Solo block), DockFrame (the frame of a dock, C-09: the voice room's and the Solo's, D-234), ShortcutsDialog (Ctrl+/, S-CHAT-07, lazy from the AppShell)
 ├── brand/Logo.tsx         # The NezFocus mark and the logo lockup
 ├── brand/mascot/          # Mascot (the still picture, then Rive), RiveMascot
 ├── form/FormField.tsx     # Label, control and the line under it, wired for screen readers
@@ -685,6 +686,31 @@ AppShell: the unread number first, "(3) …", stopping at "(99+)") and
 `useTitleClock(text)` (the study session one is in, by `SessionCues` of
 `study`: "18:42 · Tập trung" takes the page's place on every page, 07
 S-ROOM-05; `null` gives the page's title back).
+
+While the title has a number the tab's icon has the unread dot (D-42, D-260 7):
+`showUnreadDot` (`src/lib/favicon.ts`) points the two icon links of
+`index.html` at `favicon-unread.svg` / `favicon-unread-32.png` (`public/`,
+exported next to X-02's in `design/assets/brand/`), and back at 0.
+
+## Keys
+
+### `Kbd`
+
+`src/components/ui/kbd.tsx` (C-02 › Kbd): one box for a key or a whole
+combination (`<Kbd keys='Ctrl K' />`), `micro` 600 on `surface-3`; ⌘ in place
+of Ctrl on a Mac (`keysText`, `src/lib/shortcuts.ts`). Used by the quick
+switcher, its Header box and the list of keys.
+
+### Shortcuts that open a box
+
+`useOverlayShortcut(key, open, setOpen)` (`src/hooks/`): Ctrl (⌘) + `k` or
+`/` opens a box on every page after sign-in, even while typing, the browser's
+own use stopped; again it closes it; another dialog or menu open, nothing
+(`overlayOpen`, the incoming call card aside). The AppShell calls it for the
+quick switcher (S-CHAT-06, `servers`) and the list of keys
+(`ShortcutsDialog`, `src/components/shell/`, S-CHAT-07), both lazy. A box a
+key opened has no trigger to give the focus back to: `useFocusBack()` is its
+`onCloseAutoFocus`, back to what had the focus as it opened.
 
 ## shadcn/ui components
 

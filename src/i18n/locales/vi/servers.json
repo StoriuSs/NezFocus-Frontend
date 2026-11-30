@@ -728,5 +728,34 @@
     "message": "Nhắn tin",
     "edit": "Sửa hồ sơ",
     "deleted": "Tài khoản đã bị xóa"
+  },
+  "quickSwitch": {
+    "title": "Chuyển nhanh",
+    "placeholder": "Tìm server, kênh, phòng hoặc tin nhắn riêng",
+    "recent": "GẦN ĐÂY",
+    "none": "Không tìm thấy “{{text}}”",
+    "noneHint": "Chuyển nhanh tìm theo tên server, kênh, phòng và người bạn đã nhắn tin.",
+    "noRecent": "Gõ tên để tìm. Nơi bạn mở sẽ hiện ở đây cho lần sau.",
+    "keys": {
+      "move": "chọn",
+      "open": "mở",
+      "close": "đóng"
+    },
+    "kind": {
+      "channel": "kênh",
+      "room": "phòng",
+      "dm": "tin nhắn riêng",
+      "server": "server"
+    },
+    "server": "Server",
+    "dm": "Tin nhắn riêng",
+    "here": "Đang xem",
+    "mentions_one": "{{count}} tin nhắc tới bạn",
+    "mentions_other": "{{count}} tin nhắc tới bạn",
+    "unreadMessages_one": "{{count}} tin chưa đọc",
+    "unreadMessages_other": "{{count}} tin chưa đọc",
+    "results_one": "{{count}} kết quả",
+    "results_other": "{{count}} kết quả",
+    "noResults": "Không có kết quả"
   }
 }

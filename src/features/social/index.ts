@@ -6,7 +6,8 @@
  * the messages column shows the requests waiting and the DMs (`DmList`); the
  * rail's 💬 goes to the last place of the messages area; the inbox answers a
  * request with the same hooks as the Friends page (D-248) and opens a DM
- * with "Message" (`useMessagePerson`). Keep page-only modules out: this
+ * with "Message" (`useMessagePerson`); the quick switcher (servers) searches
+ * the DMs (`useDmList`). Keep page-only modules out: this
  * index is in the AppShell's download.
  */
 export {
@@ -17,7 +18,7 @@ export {
     useRelationships
 } from './api/useRelationships'
 export { useAcceptFriendRequest, useRemoveRelationship } from './api/useRelationshipActions'
-export { useDms } from './api/useDms'
+export { useDmList, useDms } from './api/useDms'
 export { useMessagePerson } from './api/useDmActions'
 export { DmList } from './components/DmList'
 export { connectChatLinks, type ChatLinks } from './lib/chat-links'
@@ -59,4 +60,4 @@ export { CallTileSlot } from './components/call/CallTileSlot'
  */
 export { callForRooms } from './lib/call-session'
 export { useLeaveForCall } from './leave-for-call.store'
-export type { ActivityUpdated, FriendsTab, PersonProfile, Relationship, SocialPerson } from './types'
+export type { ActivityUpdated, Dm, FriendsTab, PersonProfile, Relationship, SocialPerson } from './types'

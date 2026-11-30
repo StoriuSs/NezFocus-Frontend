@@ -272,6 +272,25 @@
       "mentions_one": "{{count}} lượt nhắc tới bạn chưa đọc",
       "mentions_other": "{{count}} lượt nhắc tới bạn chưa đọc",
       "messages": "có tin chưa đọc"
+    },
+    "shortcuts": {
+      "title": "Phím tắt",
+      "groups": {
+        "general": "CHUNG",
+        "messages": "TIN NHẮN",
+        "rooms": "PHÒNG HỌC"
+      },
+      "rows": {
+        "quickSwitch": "Chuyển nhanh",
+        "shortcuts": "Mở danh sách phím tắt",
+        "escape": "Đóng hộp thoại, menu, ngăn trượt · hủy sửa, trả lời",
+        "send": "Gửi tin",
+        "newLine": "Xuống dòng",
+        "editLast": "Sửa tin vừa gửi (khi ô soạn trống)",
+        "moveBetween": "Đi giữa các tin (khi danh sách tin có focus)",
+        "messageMenu": "Mở menu của tin đang chọn",
+        "mic": "Bật / tắt mic (khi đang ở phòng hoặc trong cuộc gọi)"
+      }
     }
   },
   "timeZone": {

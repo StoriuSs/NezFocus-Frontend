@@ -47,6 +47,21 @@ describe('useDocumentTitle (X-01)', () => {
         expect(document.title).toBe('NezFocus')
     })
 
+    it("shows the unread dot on the tab's icon while the title has a number (D-42, D-260 7)", () => {
+        document.head.innerHTML =
+            '<link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />'
+        const icons = () => [...document.querySelectorAll('link[rel="icon"]')].map((link) => link.getAttribute('href'))
+        const count = renderHook(({ n }: { n: number }) => useTitleCount(n), { initialProps: { n: 2 } })
+        expect(icons()).toEqual(['/favicon-unread.svg', '/favicon-unread-32.png'])
+        count.rerender({ n: 0 })
+        expect(icons()).toEqual(['/favicon.svg', '/favicon-32.png'])
+        count.rerender({ n: 120 })
+        expect(icons()).toEqual(['/favicon-unread.svg', '/favicon-unread-32.png'])
+        // Signed out: the shell gone, the plain icon again.
+        count.unmount()
+        expect(icons()).toEqual(['/favicon.svg', '/favicon-32.png'])
+    })
+
     it("puts the session's clock in the page's place, the number still first, and gives the page back (07 S-ROOM-05)", () => {
         const page = renderHook(() => useDocumentTitle('Page not found'))
         const count = renderHook(() => useTitleCount(2))

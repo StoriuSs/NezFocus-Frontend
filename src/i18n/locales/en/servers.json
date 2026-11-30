@@ -728,5 +728,34 @@
     "message": "Message",
     "edit": "Edit profile",
     "deleted": "Deleted account"
+  },
+  "quickSwitch": {
+    "title": "Quick switcher",
+    "placeholder": "Find a server, channel, room or direct message",
+    "recent": "RECENT",
+    "none": "Nothing found for “{{text}}”",
+    "noneHint": "The quick switcher finds servers, channels, rooms and people you have messaged, by name.",
+    "noRecent": "Type a name to search. The places you open will show here next time.",
+    "keys": {
+      "move": "select",
+      "open": "open",
+      "close": "close"
+    },
+    "kind": {
+      "channel": "channel",
+      "room": "room",
+      "dm": "direct message",
+      "server": "server"
+    },
+    "server": "Server",
+    "dm": "Direct message",
+    "here": "Viewing",
+    "mentions_one": "{{count}} mention of you",
+    "mentions_other": "{{count}} mentions of you",
+    "unreadMessages_one": "{{count}} unread message",
+    "unreadMessages_other": "{{count}} unread messages",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "noResults": "No results"
   }
 }

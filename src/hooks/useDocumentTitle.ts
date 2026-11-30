@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { siteConfig } from '@/config/site'
+import { showUnreadDot } from '@/lib/favicon'
 
 // One tab title for the whole app: the page's part, the session's clock and the unread number, set from different places.
 let page: string | null = null
@@ -15,6 +16,8 @@ function show() {
     const whole = part !== null && part === page && pageWhole
     const title = part === null ? siteConfig.name : whole ? part : `${part} · ${siteConfig.name}`
     document.title = count > 0 ? `(${count > 99 ? '99+' : count}) ${title}` : title
+    // The icon has the dot while the title has a number (D-42, X-01).
+    showUnreadDot(count > 0)
 }
 
 /**
@@ -40,7 +43,8 @@ export function useDocumentTitle(title: string | null, { whole = false }: { whol
 
 /**
  * The unread number the title starts with (REQ-MSG-09, X-01): "(3)
- * NezFocus", stopping at "(99+)" like a badge; nothing at 0. Set once, by
+ * NezFocus", stopping at "(99+)" like a badge; nothing at 0; the tab's icon
+ * with the unread dot meanwhile (D-42). Set once, by
  * the signed-in shell, from the features that count (shared code knows none).
  */
 export function useTitleCount(unread: number): void {

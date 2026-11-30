@@ -22,6 +22,8 @@ export { JoinedSessionCues } from './components/JoinedSessionCues'
 export { useVoiceRooms } from './hooks/useVoiceRooms'
 export { useJoinedSession } from './hooks/useJoinedSession'
 export { useStudyingRoom } from './hooks/useStudyingRoom'
+/** Each channel, room and DM opened, remembered for the quick switcher's "Gần đây" (S-CHAT-06 K3); the AppShell calls it. */
+export { useRememberPlace } from './hooks/useRememberPlace'
 export { ServerIcon } from './components/ServerIcon'
 export { ServerMenuItems } from './components/ServerMenuItems'
 export { channelGroups, firstTextChannel, type ChannelGroup } from './lib/channel-list'
