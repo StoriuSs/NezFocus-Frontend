@@ -357,5 +357,15 @@
         "count_other": "{{count}} bạn",
         "solo": "Đang học một mình",
         "roomLabel": "{{name}}, {{room}}, {{server}}, {{phase}}"
+    },
+    "notice": {
+        "toShortBreak": "Hết giờ tập trung — nghỉ ngắn {{time}}",
+        "toLongBreak": "Hết giờ tập trung — nghỉ dài {{time}}",
+        "toFocus": "Hết giờ nghỉ — tập trung {{time}}",
+        "soloWaiting": "Hết giờ nghỉ — bấm để học tiếp",
+        "ended": "Phiên học đã kết thúc — bạn đã tập trung {{time}}",
+        "round": "{{place}} · Vòng {{round}}",
+        "solo": "Học một mình",
+        "waiting": "Học một mình · học tiếp trước {{time}}"
     }
 }

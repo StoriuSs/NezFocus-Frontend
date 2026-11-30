@@ -1,4 +1,4 @@
-import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { createElement, lazy, Suspense, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { PhoneMissed } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -6,42 +6,21 @@ import { toast } from 'sonner'
 import '@/i18n/social'
 import { useTitleRing } from '@/hooks/useDocumentTitle'
 import { playCallEnd, startCallLoop } from '@/lib/call-sounds'
-import { serverNow } from '@/lib/server-clock'
 import { useMyCall } from '../../api/useMyCall'
 import { useBlockedIds } from '../../api/useRelationships'
+import { useStillRinging } from '../../hooks/useStillRinging'
 import { useCallStore } from '../../call.store'
 import { callToRejoin, rejoinCallDone } from '../../lib/call-keep'
 import { callClock } from '../../lib/call-result'
 import { rejoinCall } from '../../lib/call-session'
 import { nameOf } from '../../lib/friends-list'
 import { dmPath, isDmPage } from '../../lib/paths'
-import type { Call } from '../../types'
 import { resultWords } from './result-words'
 
 const IncomingCalls = lazy(() => import('./IncomingCalls'))
 
 /** The lock one tab takes to ring (D-255): the card shows in every tab, the sound plays in one. */
 const RING_LOCK = 'call-ring'
-
-/**
- * How long after it began a call may ring here: the backend's 45 seconds
- * (REQ-SOCIAL-05) and a few for its word to come. Past it the card goes
- * even with no word (the socket lost while ringing: 09 › offline, no ring).
- */
-const RING_WINDOW_MS = 45_000 + 5_000
-
-/** The calls ringing to me still within their window, the list drawn again as the next one runs out. */
-function useStillRinging(incoming: readonly Call[]): Call[] {
-    const [now, setNow] = useState(serverNow)
-    const ends = incoming.map((call) => Date.parse(call.createdAt) + RING_WINDOW_MS)
-    const next = Math.min(...ends.filter((end) => end > now))
-    useEffect(() => {
-        if (!Number.isFinite(next)) return
-        const timer = setTimeout(() => setNow(serverNow()), Math.max(next - serverNow(), 0) + 50)
-        return () => clearTimeout(timer)
-    }, [next])
-    return incoming.filter((_, index) => ends[index]! > now)
-}
 
 /**
  * Rings in one tab of the browser: the first to take the lock rings; a tab

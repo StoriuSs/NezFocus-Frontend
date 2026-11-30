@@ -73,5 +73,9 @@
         "weekday_4": "Thursday",
         "weekday_5": "Friday",
         "weekday_6": "Saturday"
+    },
+    "notice": {
+        "mention": "{{name}} mentioned you in {{place}}",
+        "mentionWide": "{{name}} mentioned {{whom}} in {{place}}"
     }
 }

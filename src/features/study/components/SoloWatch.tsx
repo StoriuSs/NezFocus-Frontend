@@ -6,6 +6,9 @@ import { forgetSoloEnded } from '../study.store'
 
 const SessionCues = lazy(() => import('./SessionCues'))
 
+/** Where a Solo's browser notifications say it is, and open (06 S-NOTI-02 › Mẫu câu). */
+const SOLO_PLACE = { name: null, path: SOLO_PATH }
+
 /**
  * What one's Solo does on every page, mounted once by the AppShell (08
  * S-STUDY-02, D-234): while it runs, the tab's title, its phase sound (one
@@ -25,7 +28,7 @@ export function SoloWatch() {
     if (!session) return null
     return (
         <Suspense fallback={null}>
-            <SessionCues session={session} shared />
+            <SessionCues session={session} shared place={SOLO_PLACE} />
         </Suspense>
     )
 }

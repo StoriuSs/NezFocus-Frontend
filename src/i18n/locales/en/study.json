@@ -357,5 +357,15 @@
         "count_other": "{{count}} friends",
         "solo": "Studying alone",
         "roomLabel": "{{name}}, {{room}}, {{server}}, {{phase}}"
+    },
+    "notice": {
+        "toShortBreak": "Focus time is up — short break, {{time}}",
+        "toLongBreak": "Focus time is up — long break, {{time}}",
+        "toFocus": "Break is over — focus for {{time}}",
+        "soloWaiting": "Break is over — click to keep studying",
+        "ended": "The study session ended — you focused for {{time}}",
+        "round": "{{place}} · Round {{round}}",
+        "solo": "Study alone",
+        "waiting": "Study alone · continue before {{time}}"
     }
 }

@@ -21,7 +21,7 @@ export interface NotificationText {
     place: InboxPlace | null
 }
 
-interface TextSources {
+export interface TextSources {
     t: TFunction<'notifications'>
     words: MentionWords
     places: InboxPlaces
@@ -166,6 +166,30 @@ function callWords(item: Notification, t: TFunction<'notifications'>): Notificat
         source: null,
         place: null
     }
+}
+
+/**
+ * A mention's browser notification (06 S-NOTI-02 › `samples`): "Lan nhắc tới
+ * bạn trong #hoi-dap" (a room's chat by its name, no "#"; a wide mention
+ * says what it reached, as its row does), the message's words. Without the
+ * place while the servers load; null for a channel one no longer views, as
+ * the inbox hides its items.
+ */
+export function mentionNoticeText(item: Notification, sources: TextSources): { title: string; body: string } | null {
+    const { t, places } = sources
+    const place = item.serverId && item.channelId ? places.placeOf(item.serverId, item.channelId) : undefined
+    if (place === null) return null
+    const name = actorName(item, t)
+    const whom = reached(item, sources.words)
+    const where = place ? (place.icon ? place.channelName : `#${place.channelName}`) : null
+    const title = where
+        ? whom
+            ? t('notice.mentionWide', { name, whom, place: where })
+            : t('notice.mention', { name, place: where })
+        : whom
+          ? t('row.mentionWide', { name, whom })
+          : t('row.mention', { name })
+    return { title, body: contentOf(item, sources) ?? '' }
 }
 
 /**

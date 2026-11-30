@@ -198,6 +198,13 @@ M7 L4a) is a lazy export of `src/features/users/index.ts`,
 `settings` words and `useUpdateSettings`, which the first download would
 otherwise carry for every page (about 2.5 kB).
 
+The browser's notifications of mentions, DMs and calls (M7 L4b) are lazy
+too: the AppShell imports `MentionNotices` and `SocialNotices` from their
+files with `lazy()`, like its dialogs, and mounts them only while the
+account has the browser's notifications on, so an account that never turned
+them on never fetches them. The phase notices live in `SessionCues`, already
+a chunk of its own.
+
 A study room's stage (M5 L5a) is lazy inside a joined room's page:
 `src/features/study/index.ts` exports `StudyStage` (the ring and its seats,
 the Host's controls, the start and cycle dialogs, the summary) lazily, the

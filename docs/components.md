@@ -708,6 +708,26 @@ one line cut at 120 characters; a click brings the tab forward and runs
 `onClick`. Each feature says its own kind. The settings group is S-ME-06
 (`users/pages/Notifications.tsx`, "Cách bật lại" in `NoticesHelp`).
 
+The four kinds (M7 L4b), each when the account has the main switch and its
+own on:
+
+- **Được nhắc tới**: `notifications/components/MentionNotices.tsx`, an inbox
+  item of type `mention` from `notification.created` (`mentionNoticeText`);
+  a click opens the message and marks the item read.
+- **Tin nhắn riêng** and **Cuộc gọi đến**:
+  `social/components/SocialNotices.tsx`. A DM's message as the DM list takes
+  it (`dmNews` in `social/lib/dm-notice.ts`: the list keeps a message only
+  for a DM it holds, and reads itself again for a DM new to it, so the first
+  message of someone new comes with that read); a call while it rings to me
+  (`useStillRinging`, as the card), closed as it stops.
+- **Chuyển pha**: `study/hooks/usePhaseNotice.ts` in `SessionCues`, the
+  room's name and page (or the Solo's) handed as `place`
+  (`study/lib/phase-notice.ts` for the words).
+
+The AppShell mounts the first two, lazy, only while the main switch is on.
+They listen to the socket through `useEffectEvent` (React 19.2), so the
+listener added once reads the settings of the latest render.
+
 ## Keys
 
 ### `Kbd`

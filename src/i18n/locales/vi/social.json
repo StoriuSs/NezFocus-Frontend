@@ -241,5 +241,17 @@
         "chat": "Chat",
         "chatUnread_one": "{{count}} tin mới",
         "chatUnread_other": "{{count}} tin mới"
+    },
+    "notice": {
+        "calling": "{{name}} đang gọi cho bạn",
+        "voiceCall": "Cuộc gọi thoại",
+        "videoCall": "Cuộc gọi video",
+        "image": "Đã gửi một ảnh",
+        "images_one": "Đã gửi {{count}} ảnh",
+        "images_other": "Đã gửi {{count}} ảnh",
+        "file": "Đã gửi một tệp",
+        "files_one": "Đã gửi {{count}} tệp",
+        "files_other": "Đã gửi {{count}} tệp",
+        "deleted": "Tài khoản đã bị xóa"
     }
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { userKeys } from '@/features/users'
 import { useTitleCount } from '@/hooks/useDocumentTitle'
@@ -23,7 +24,9 @@ const { default: SessionCues } = await import('../components/SessionCues')
 
 let client: QueryClient
 const Providers = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+        <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
 )
 const settings = (phaseSound: boolean) => client.setQueryData(userKeys.settings(), { phaseSound })
 const Count = ({ n }: { n: number }) => {

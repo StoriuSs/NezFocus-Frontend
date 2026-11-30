@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { RoomPerson, Server, ServerChannel } from '../types'
 import { session as studySession } from '@/test/study-sessions'
@@ -44,7 +44,9 @@ describe('the session of the room one is in, on every page (JoinedSessionCues, 0
         useVoiceStore.setState({ call: { serverId: 'ot', channelId: 'im-lang', name: 'im-lang', phase: 'joining' } })
         render(
             <QueryClientProvider client={client}>
-                <JoinedSessionCues />
+                <MemoryRouter>
+                    <JoinedSessionCues />
+                </MemoryRouter>
             </QueryClientProvider>
         )
         await new Promise((resolve) => setTimeout(resolve, 50))

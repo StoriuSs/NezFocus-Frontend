@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { useQuery, useQueryErrorResetBoundary } from '@tanstack/react-query'
 
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { PageLoader } from '@/components/PageLoader'
@@ -32,7 +32,13 @@ import {
     useLeaveForCall,
     useRelationships
 } from '@/features/social'
-import { connectBlockList, connectProfilePopover, ProfileDialogs } from '@/features/users'
+import {
+    connectBlockList,
+    connectProfilePopover,
+    ProfileDialogs,
+    settingsCache,
+    type UserSettings
+} from '@/features/users'
 import { connectActiveCall, useCallYield } from '@/features/voice'
 import { useConnectionBanner, useRealtimeConnection } from '@/features/realtime'
 import { useDmUnread, useMentionTotal } from '@/features/messaging'
@@ -40,6 +46,7 @@ import {
     JoinedSessionCues,
     RoomDock,
     useChatLinks,
+    useInboxPlaces,
     useJoinedSession,
     useRoomLookup,
     useRememberPlace,
@@ -83,6 +90,10 @@ const LeaveForCallDialog = lazy(() => import('@/features/social/components/call/
 // Ctrl+K's quick switcher (S-CHAT-06) and Ctrl+/'s list of keys (S-CHAT-07), loaded the first time each opens.
 const QuickSwitcher = lazy(() => import('@/features/servers/components/quick-switcher/QuickSwitcher'))
 const ShortcutsDialog = lazy(() => import('@/components/shell/ShortcutsDialog'))
+// The browser's notifications of mentions, DMs and calls (NOTIF-04, D-263): only for an account that turned them on.
+const MentionNotices = lazy(() => import('@/features/notifications/components/MentionNotices'))
+const SocialNotices = lazy(() => import('@/features/social/components/SocialNotices'))
+const noticesSwitch = (settings: UserSettings) => settings.browserNotifications
 // A task's detail on any page with `?task=` (05 Q6, S-TASK-02), loaded the first time one opens.
 const TaskDetailRoute = lazy(() => import('@/features/servers/components/TaskDetailRoute'))
 
@@ -182,6 +193,8 @@ export default function AppShell() {
     // Another tab about to show a browser notification asks whether this one is in sight (D-260).
     // Only the app's pages answer: a guest's pages would carry it in the first download.
     useEffect(answerVisibleAsks, [])
+    const noticesOn = useQuery({ ...settingsCache, select: noticesSwitch }).data === true
+    const inboxPlaces = useInboxPlaces()
     const connection = useConnectionBanner()
     // The tab title starts with every mention still unread, whatever the page (REQ-MSG-09, X-01):
     // in the channels the server list shows (a server left, a channel deleted, no longer counts),
@@ -274,6 +287,12 @@ export default function AppShell() {
             <CallWatch />
             {/* The floating tile of a call minimised, over the content area of every page but the call's (C-48). */}
             <CallTileSlot />
+            {noticesOn ? (
+                <Suspense fallback={null}>
+                    <MentionNotices places={inboxPlaces} />
+                    <SocialNotices />
+                </Suspense>
+            ) : null}
             {creatingServer ? (
                 <Suspense fallback={null}>
                     <CreateServerDialog />

@@ -173,7 +173,8 @@ react-starter/
     │   │                      #   rail's badge, useUnreadRemovals and openInbox / useInboxStore for the
     │   │                      #   Toast of H1, not lazy): inbox.store.ts (open or not), api/ (one's inbox 30 a page, marking read,
     │   │                      #   liveNotifications: notification.* into the cache), components/ (the
-    │   │                      #   panel, NotificationRow C-29), lib/ (cache changes, day groups and times,
+    │   │                      #   panel, NotificationRow C-29; MentionNotices, the browser's notification of a mention,
+    │   │                      #   lazy from the AppShell, D-263), lib/ (cache changes, day groups and times,
     │   │                      #   a row's words), notifications.css (its classes, D-193)
     │   ├── voice/             # Voice rooms (07, M4): index.ts (VoiceRoomView: the preview page and the
     │   │                      #   room, InRoomDock C-09, both lazy with LiveKit; RoomPeopleList, the panel
@@ -191,8 +192,8 @@ react-starter/
     │   │                      #   data (D-205), handed in as VoiceRoom
     │   ├── study/             # Study sessions (07, 08, M5): index.ts (StudyStage lazy: the ring, its
     │   │                      #   seats, the Host's controls, the start and cycle dialogs, the summary, with
-    │   │                      #   their words; SessionCues lazy: the tab's title, the phase sound and the
-    │   │                      #   streak toast of the session one is in; EndedOnArrival lazy: the Toast of a room
+    │   │                      #   their words; SessionCues lazy: the tab's title, the phase sound, the
+    │   │                      #   streak toast and the browser's phase notices (usePhaseNotice) of the session one is in; EndedOnArrival lazy: the Toast of a room
     │   │                      #   opened from a Study page row as its session ended; the light parts not lazy: the cycle rules,
     │   │                      #   the phase rules and clocks, listenForSessions, the store), api/ (start, commands,
     │   │                      #   today; liveSessions: `focus_session.*` and `streak.updated`, each later

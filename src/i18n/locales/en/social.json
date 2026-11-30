@@ -241,5 +241,17 @@
         "chat": "Chat",
         "chatUnread_one": "{{count}} new message",
         "chatUnread_other": "{{count}} new messages"
+    },
+    "notice": {
+        "calling": "{{name}} is calling you",
+        "voiceCall": "Voice call",
+        "videoCall": "Video call",
+        "image": "Sent an image",
+        "images_one": "Sent {{count}} image",
+        "images_other": "Sent {{count}} images",
+        "file": "Sent a file",
+        "files_one": "Sent {{count}} file",
+        "files_other": "Sent {{count}} files",
+        "deleted": "Deleted account"
     }
 }
