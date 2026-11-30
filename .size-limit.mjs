@@ -151,6 +151,10 @@
 // M6 A3-a (30/11/2026): Initial CSS raised to 9.99 kB (9988 B): `box-content`
 // on the settings pages' wrappers, so `max-w-settings` (720) is the width of
 // their content with the padding outside it, as in the frames.
+// M7 L1 (30/11/2026, D-256 3): Initial JS raised to 249.82 kB (249.72 kB
+// with the upgrade alone: i18next 26, the major the audit asks for, adds
+// about 2.1 kB to the first download, and 27 is bigger still; about 100 B
+// kept for CI. The rest of L1 brings it to 249.50 kB.)
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -256,7 +260,7 @@ for (const [name, paths] of [
 }
 
 export default [
-    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '247.60 kB' },
+    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '249.82 kB' },
     { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.99 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
