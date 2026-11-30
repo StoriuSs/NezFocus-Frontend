@@ -25,7 +25,7 @@ function App() {
         })
     }, [initAuth])
 
-    // A session that ended reloads the app, at sign-in or at home
+    // A session that ended reloads the app, at sign-in
     // (auth.store.ts, logout). One the person ended, or a disabled account:
     // a toast, once the toaster is mounted. One that ended by itself or
     // elsewhere is left for the sign-in page's banner (sign-out-notice.ts).

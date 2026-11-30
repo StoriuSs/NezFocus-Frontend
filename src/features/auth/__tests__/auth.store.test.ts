@@ -142,8 +142,17 @@ describe('auth store', () => {
         expect(queryClientMock.clear).toHaveBeenCalled()
         expect(setErrorTrackingUser).toHaveBeenLastCalledWith(undefined)
         expect(tabs.told).toEqual([{ type: 'signed-out' }])
-        expect(hardNavigate).toHaveBeenCalledExactlyOnceWith('/')
+        expect(hardNavigate).toHaveBeenCalledExactlyOnceWith('/login')
         await expect(store.getState().getToken()).resolves.toBeUndefined()
+    })
+
+    it('lands on the sign-in page after signing out oneself, not on the home page for visitors (10 › Đăng xuất, 12 › E15)', async () => {
+        const store = await signedIn()
+
+        store.getState().logout()
+        await vi.runAllTimersAsync()
+
+        expect(hardNavigate).toHaveBeenCalledExactlyOnceWith('/login')
     })
 
     it('follows a sign-out in another tab, without asking the API again', async () => {
@@ -155,7 +164,7 @@ describe('auth store', () => {
         expect(queryClientMock.clear).toHaveBeenCalled()
         await expect(store.getState().getToken()).resolves.toBeUndefined()
         expect(authApi.logout).not.toHaveBeenCalled()
-        expect(hardNavigate).toHaveBeenCalledWith('/')
+        expect(hardNavigate).toHaveBeenCalledWith('/login')
     })
 
     describe('"complete your account" (D-61)', () => {
@@ -295,7 +304,7 @@ describe('auth store', () => {
         store.getState().logout(undefined, '/\\evil.example/steal')
         await vi.runAllTimersAsync()
 
-        expect(hardNavigate).toHaveBeenCalledExactlyOnceWith('/')
+        expect(hardNavigate).toHaveBeenCalledExactlyOnceWith('/login')
     })
 
     it('asks the API for one refresh when several requests find the token expiring at once', async () => {

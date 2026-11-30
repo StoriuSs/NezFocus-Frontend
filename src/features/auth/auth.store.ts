@@ -177,7 +177,9 @@ function refreshOnce(): Promise<string | undefined> {
  * the app, to sign in alone. A password changed elsewhere opens the password
  * way. An account waiting to be deleted goes to sign in, where a banner says
  * until when it can be restored, and not back: the page is gone with the
- * session. One the person ended (or a deleted account) goes home.
+ * session. One the person ended (or a disabled account) goes to sign in
+ * alone (S-AUTH-03, 10 › Đăng xuất, 12 › E15), not home: `/` is the home
+ * page for visitors since M7 (D-123).
  */
 function afterSignOut(reason: SignOutReason | undefined): string {
     if (reason === 'account-deleted') return signInPath()
@@ -187,7 +189,7 @@ function afterSignOut(reason: SignOutReason | undefined): string {
         reason === 'signed-out-everywhere' ||
         reason === 'signed-out' ||
         reason === 'security'
-    if (!ended) return '/'
+    if (!ended) return signInPath()
     const { pathname, search, hash } = window.location
     const back = isSignInFlowPage(pathname) ? undefined : `${pathname}${search}${hash}`
     return signInPath(back, reason === 'password-changed' ? 'password' : undefined)
@@ -389,7 +391,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
             const ended = wasSignedIn ? authApi.logout() : Promise.resolve()
             trackSignOut(ended)
             // Never off-site, however `to` is written (`//evil.example`, `/\evil.example`).
-            void ended.catch(() => undefined).then(() => hardNavigate(sameSitePath(to) ?? '/'))
+            void ended.catch(() => undefined).then(() => hardNavigate(sameSitePath(to) ?? signInPath()))
         },
 
         getToken: async () => {
