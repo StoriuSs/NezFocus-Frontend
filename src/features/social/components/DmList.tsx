@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { Ban, Check, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -72,10 +72,21 @@ export function DmList() {
     const open = useMatch({ path: SOCIAL_PATHS.dm, end: false })?.params.dmId
     const [held, setHeld] = useState<string[] | null>(null)
     const [blocking, setBlocking] = useState<{ userId: string; name: string } | null>(null)
+    const list = useRef<HTMLUListElement>(null)
     const rows = useMemo(() => {
         const shown = shownDms(dms ?? [], open)
         return held ? heldDms(held, shown) : shown
     }, [dms, open, held])
+
+    // No pointerleave comes while a row's menu (modal) holds the pointer events: the first move off the column lets go.
+    useEffect(() => {
+        if (!held) return
+        const moved = (event: PointerEvent) => {
+            if (!(event.target instanceof Node && list.current?.contains(event.target))) setHeld(null)
+        }
+        document.addEventListener('pointermove', moved)
+        return () => document.removeEventListener('pointermove', moved)
+    }, [held])
 
     if (dms === undefined) return null
     if (rows.length === 0)
@@ -88,6 +99,7 @@ export function DmList() {
     return (
         <>
             <ul
+                ref={list}
                 className='flex flex-col gap-0.5'
                 onPointerEnter={() => setHeld(rows.map((dm) => dm.id))}
                 onPointerLeave={() => setHeld(null)}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router-dom'
@@ -325,6 +325,36 @@ describe('Cột Tin nhắn (S-DM-01)', () => {
         await waitFor(() => expect(rowNames()).toEqual(['Tuấn', 'Chi']))
         // The focus goes on to the next row, not to the page.
         expect(within(column()).getByRole('link', { name: /Chi/ })).toHaveFocus()
+    })
+
+    it('holds the rows in place under the pointer, letting go once it moves off the column though no leave came: a menu took the pointer events (Q5, A3)', async () => {
+        renderAt('/study')
+        await within(column()).findByRole('link', { name: /Tuấn/ })
+        const before = rowNames()
+        fireEvent.pointerEnter(within(column()).getAllByRole('list').at(-1)!)
+
+        act(() =>
+            emitRealtimeEvent('message.created', {
+                message: {
+                    id: id(8),
+                    channelId: 'dm-chi',
+                    type: 'regular',
+                    systemEvent: null,
+                    author: { id: 'chi' },
+                    content: 'Ok luôn',
+                    mentionUsers: [],
+                    mentionRoles: [],
+                    attachments: [],
+                    createdAt: '2026-10-18T14:50:00.000Z'
+                }
+            })
+        )
+        expect(await within(column()).findByText('Ok luôn')).toBeInTheDocument()
+        expect(rowNames()).toEqual(before)
+
+        // The menu shut, the pointer now over the page: the first move lets the rows go.
+        fireEvent.pointerMove(document.body)
+        await waitFor(() => expect(rowNames()).toEqual(['Chi', 'Tuấn', 'Bình']))
     })
 
     it('puts a DM first on a new message, and reads the list again when a DM comes back by a message (D-244)', async () => {
