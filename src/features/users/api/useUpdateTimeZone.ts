@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import '@/i18n/settings'
 import { tellOtherTabs } from '../lib/settings-sync'
 import { userKeys } from './keys'
-import { updateSettings } from './settings.api'
+import { readSettingsAgain, updateSettings } from './settings.api'
 
 /** The API refused because the zone changed under 24 hours ago, in this tab or another (REQ-AUTH-08). */
 function isZoneLocked(error: unknown): boolean {
@@ -35,7 +35,7 @@ export function useUpdateTimeZone() {
         },
         onError: (error, timezone) => {
             if (isZoneLocked(error)) {
-                void queryClient.invalidateQueries({ queryKey: userKeys.settings() })
+                readSettingsAgain(queryClient)
                 return
             }
             toast.error(t('toasts.notSaved'), {

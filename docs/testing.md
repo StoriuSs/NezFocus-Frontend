@@ -53,6 +53,7 @@ In Git Bash on Windows, `unset NODE_ENV` first if your shell sets it to
 | `vitest.config.ts` | jsdom, the `@/` alias, the setup file, and `VITE_API_URL=http://api.test/api/v1`, so `src/config/env.ts` accepts the test environment. Runs `src/**/*.{test,spec}.{ts,tsx}` and `scripts/**/*.test.mjs` |
 | `src/test/setup.ts` | jest-dom's matchers (`toBeInTheDocument`…), cleanup after each test, and the browser APIs jsdom lacks (`matchMedia`, `ResizeObserver`, pointer capture, which a toast's button calls, `scrollIntoView`, which an open `Select` calls) |
 | `src/test/helpers.tsx` | What several tests share: `httpError()` (an `AxiosError` for any HTTP answer body), `apiError()` (one carrying the API's envelope, built on it), `mockAuthStore()` (the auth store as a plain state object), `queryWrapper()` (a fresh `QueryClient` per render) |
+| `src/test/browser-notices.ts` | The browser's Notification API faked (`installNotices(permission, answer)`: what the browser says and what its box answers, every notice shown, `click()`), the tab in sight or hidden (`setTabVisible`), `resetNotices` after |
 | `src/test/study-sessions.ts` | A study session as the API gives it, in world A of 07 at 21:47:18 (`AT`, `session()`, `news()`): for the tests of study and of the features that show a session (the channel list, the dock) |
 
 ## Where the tests are

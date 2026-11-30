@@ -5,6 +5,7 @@ import '@/i18n/study'
 import '../study.css'
 import { Button } from '@/components/ui/button'
 import { useConnectionBanner } from '@/features/realtime'
+import { NotifyAskBanner } from '@/features/users'
 import { useToastEdge } from '@/hooks/useToastArea'
 import { accountTimeZone, timeIn } from '@/lib/time-zones'
 import { useSoloCommand, useStartSolo } from '../api/useSolo'
@@ -133,6 +134,12 @@ export default function SoloStage({
     const paused = session?.status === 'paused'
     return (
         <div ref={stage} className='flex min-h-0 flex-1 flex-col'>
+            {/* In a session: the invitation to turn the browser's notifications on (08 `notify-ask`, 06 S-NOTI-02). */}
+            {session ? (
+                <Suspense fallback={null}>
+                    <NotifyAskBanner />
+                </Suspense>
+            ) : null}
             {/* The break over has no phase of its own to announce: said as the wait begins. */}
             <p className='sr-only' aria-live='polite'>
                 {waiting ? t('solo.waitingNews') : said}

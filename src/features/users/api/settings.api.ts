@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import type { ApiEnvelope } from '@/lib/api-types'
 import type { SettingsChanges, UserSettings } from '@/features/users/types'
@@ -23,6 +24,15 @@ export const settingsQuery = {
     queryKey: userKeys.settings(),
     queryFn: fetchSettings,
     staleTime: 60_000 // 1 minute
+}
+
+/**
+ * Reads the settings again from the API, now. Not `invalidateQueries`: a
+ * reader through `settingsCache` (the rail's MeMenu) has no fetch of its
+ * own, and when it drew last the query would fetch nothing.
+ */
+export function readSettingsAgain(client: QueryClient): void {
+    client.fetchQuery({ ...settingsQuery, staleTime: 0 }).catch(() => undefined)
 }
 
 /**

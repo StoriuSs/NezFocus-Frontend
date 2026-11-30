@@ -6,11 +6,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { toast, Toaster } from 'sonner'
 import i18n from '@/i18n'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { noteServerTime } from '@/lib/server-clock'
 import { setTimeZoneSource } from '@/lib/time-zones'
 import { expectNoA11yViolations } from '@/test/a11y'
 import { apiError } from '@/test/helpers'
 import { solo, waitingSolo } from '@/test/study-sessions'
+import { installNotices, resetNotices } from '@/test/browser-notices'
+import { userKeys, type UserSettings } from '@/features/users'
 import type { ControlProps } from '../components/StudyStage'
 import { useStudyStore } from '../study.store'
 import type { FocusSession, SoloState, StudyToday } from '../types'
@@ -48,12 +51,14 @@ function page({ inRoom = null as string | null, at = '/study/solo', friends = un
     return render(
         <QueryClientProvider client={client}>
             <Toaster />
-            <MemoryRouter initialEntries={[at]}>
-                <Where />
-                <Routes>
-                    <Route path='*' element={<SoloStage Control={Control} inRoom={inRoom} friends={friends} />} />
-                </Routes>
-            </MemoryRouter>
+            <TooltipProvider>
+                <MemoryRouter initialEntries={[at]}>
+                    <Where />
+                    <Routes>
+                        <Route path='*' element={<SoloStage Control={Control} inRoom={inRoom} friends={friends} />} />
+                    </Routes>
+                </MemoryRouter>
+            </TooltipProvider>
         </QueryClientProvider>
     )
 }
@@ -143,6 +148,27 @@ describe('No Solo yet (08 S-STUDY-02 idle)', () => {
         expect(await toastText('Bạn đang có phiên học một mình ở tab khác')).toBeVisible()
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/study/solo'))
         expect(await screen.findByText('31:42')).toBeVisible()
+    })
+})
+
+describe('The invitation to turn notifications on (08 notify-ask, 06 S-NOTI-02)', () => {
+    const invitation = 'Bật thông báo để biết khi hết giờ tập trung, kể cả khi bạn ở tab khác.'
+    beforeEach(() => {
+        installNotices('default')
+        client.setQueryData(userKeys.settings(), { notificationPromptDismissed: false } as UserSettings)
+    })
+    afterEach(resetNotices)
+
+    it('is under the Header while a Solo runs', async () => {
+        studyApi.fetchSolo.mockResolvedValue({ session: solo(), startCycle: FIFTY_TEN })
+        page()
+        expect(await screen.findByText(invitation)).toBeVisible()
+    })
+
+    it('is not there with no Solo', async () => {
+        page()
+        expect(await screen.findByText('Bạn đã tập trung 14 phút hôm nay')).toBeVisible()
+        expect(screen.queryByText(invitation)).toBeNull()
     })
 })
 

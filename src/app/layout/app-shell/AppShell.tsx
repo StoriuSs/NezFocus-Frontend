@@ -50,6 +50,7 @@ import { SoloDockSlot, SoloWatch } from '@/features/study'
 import { useTitleCount } from '@/hooks/useDocumentTitle'
 import { useOverlayShortcut } from '@/hooks/useOverlayShortcut'
 import { useRefuseFileDrops } from '@/hooks/useRefuseFileDrops'
+import { answerVisibleAsks } from '@/lib/browser-notices'
 import { cn } from '@/lib/utils'
 import { ListColumn } from './ListColumn'
 import { Rail } from './Rail'
@@ -178,6 +179,9 @@ export default function AppShell() {
     useOverlayShortcut('/', listingKeys, setListingKeys)
     // Each channel, room and DM opened, for the quick switcher's "Gần đây" (K3).
     useRememberPlace()
+    // Another tab about to show a browser notification asks whether this one is in sight (D-260).
+    // Only the app's pages answer: a guest's pages would carry it in the first download.
+    useEffect(answerVisibleAsks, [])
     const connection = useConnectionBanner()
     // The tab title starts with every mention still unread, whatever the page (REQ-MSG-09, X-01):
     // in the channels the server list shows (a server left, a channel deleted, no longer counts),

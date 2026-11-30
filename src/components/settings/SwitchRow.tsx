@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 /**
  * A settings row with a switch (C-27 SettingsRow + C-24a): the label on the
  * left, its description under it, the switch on the right. The label is a
- * `<label>` for the switch, so clicking the words flips it too.
+ * `<label>` for the switch, so clicking the words flips it too; disabled,
+ * the label is `text-tertiary` as every disabled control's words (DESIGN.md).
  *
  * `className` changes the row's own spacing: a dialog's form spaces its
  * fields itself and lines the switch up with the label (S-SRV-05).
@@ -31,7 +32,10 @@ export function SwitchRow({
             <div className='min-w-0 flex-1'>
                 <label
                     htmlFor={id}
-                    className={cn('block text-body-sm text-text-primary', !disabled && 'cursor-pointer')}
+                    className={cn(
+                        'block text-body-sm',
+                        disabled ? 'text-text-tertiary' : 'cursor-pointer text-text-primary'
+                    )}
                 >
                     {label}
                 </label>

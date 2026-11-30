@@ -24,7 +24,32 @@
     "studySessions": "Study sessions",
     "phaseSound": "Phase change sound",
     "phaseSoundHint": "Plays a short sound when switching between Focus and Break.",
-    "playSample": "Play sample"
+    "playSample": "Play sample",
+    "browser": "Browser",
+    "browserNotifications": "Browser notifications",
+    "browserHint": "Lets you know while the NezFocus tab is hidden: mentions, direct messages, incoming calls, phase changes.",
+    "browserHintOn": "Lets you know while the NezFocus tab is hidden.",
+    "kinds": {
+      "mentions": "Mentions",
+      "directMessages": "Direct messages",
+      "incomingCalls": "Incoming calls",
+      "phaseChanges": "Phase changes"
+    },
+    "notAllowed": "This browser hasn't allowed notifications yet",
+    "allowHere": "Allow in this browser",
+    "blocked": "Your browser is blocking NezFocus notifications",
+    "howTo": "How to turn them back on",
+    "blockedHelp": {
+      "title": "Turn notifications back on",
+      "step1": "1. Click the icon at the start of the address bar, next to the page address.",
+      "step2": "2. Under Notifications, choose Allow.",
+      "step3": "3. If the switch hasn't changed, reload the page."
+    },
+    "ask": {
+      "text": "Turn on notifications to know when focus time is up, even from another tab.",
+      "turnOn": "Turn on",
+      "dismiss": "Dismiss the invitation to turn on notifications"
+    }
   },
   "privacy": {
     "directMessages": "Direct messages",

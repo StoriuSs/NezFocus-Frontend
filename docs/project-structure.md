@@ -249,7 +249,8 @@ react-starter/
     │                          #   useDocumentTitle, useIdempotentMutation, useToastArea (where toasts sit), useBrowserOnline,
     │                          #   useRefuseFileDrops (files dropped where nothing takes them do nothing; run by the AppShell),
     │                          #   useOverlayShortcut (Ctrl+K / Ctrl+/ open their box, S-CHAT-06 / 07), useFocusBack (a box a
-    │                          #   key opened gives the focus back as it closes)
+    │                          #   key opened gives the focus back as it closes), useNoticePermission (this browser's word
+    │                          #   on notifications, read again as the tab comes back)
     ├── i18n/                  # i18next setup and the translation catalogues (settings.ts, deletion.ts, servers.ts: words loaded with their pages)
     ├── lib/                   # Shared, feature-free: the API client, and friends
     ├── pages/                 # Pages that belong to no feature: Study, StudySolo, StudyStatsPage, NotFound
@@ -367,6 +368,7 @@ Shared and feature-free.
 | `error-tracking.ts`, `error-sdk.ts` | Sentry: loaded only when a DSN is set, and what is scrubbed — see [error-tracking.md](./error-tracking.md) |
 | `shortcuts.ts` | The app's shortcut keys (DESIGN.md › Platform & Input): `isShortcut` (Ctrl / ⌘ + K or /, by the key's place only on a keyboard typing no Latin character there), `overlayOpen` (another dialog or menu open), `keysText` (⌘ in place of Ctrl on a Mac) |
 | `favicon.ts` | `showUnreadDot()`: the tab's icon with the unread dot while the title has a number (D-42), two still files in `public/` |
+| `browser-notices.ts` | The browser's notifications (NOTIF-04, D-263): the permission and asking it, whether a NezFocus tab is in sight (`anyTabVisible`, a BroadcastChannel the AppShell opens with `answerVisibleAsks`), `showNotice` (once per event across tabs with `navigator.locks`, words cut at 120, a click opens its place) |
 | `safe-storage.ts` | `localStorage` and `sessionStorage` that do not throw when site data is blocked |
 | `navigation.ts` | A full page load (`hardNavigate`), e.g. after signing out |
 | `utils.ts` | `cn()`, which merges Tailwind classes; `folded()`, how a search compares words (no case, no accents, đ as d) |

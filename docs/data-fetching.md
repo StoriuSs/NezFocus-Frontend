@@ -285,6 +285,16 @@ with its own mutation, `useUpdateTimeZone`
 another tab or device meanwhile) reads the settings again, so the page shows
 the lock, with no toast (it also sets `meta: { errorToast: false }`).
 
+**Reading the settings again** goes through `readSettingsAgain(client)`
+(`settings.api.ts`): `fetchQuery({ ...settingsQuery, staleTime: 0 })`, never
+`invalidateQueries`. Other features read the settings through
+`settingsCache`, whose `queryFn` is `skipToken` (the rail's MeMenu is one,
+on every page). The query keeps the options of the reader that drew last,
+so when that one is a cache reader an invalidation finds no fetch to run and
+nothing is read: another device's time zone stayed on the page after the
+`429` (seen in the settings e2e during M7 L4a). `useUpdateSettings`,
+`useUpdateTimeZone` and `useChoosePresence` use it.
+
 **A form that shows its own errors** (field by field) calls the hook's
 `mutateAsync` in a `try`, and the hook sets `meta: { errorToast: false }` so
 the failure is not toasted as well. The auth settings do this

@@ -11,6 +11,7 @@ import { useThemeStore } from '@/hooks/useTheme'
 import { apiError } from '@/test/helpers'
 import { notifyMutationError } from '@/lib/query-client'
 import { expectNoA11yViolations } from '@/test/a11y'
+import { installNotices, resetNotices } from '@/test/browser-notices'
 import type { UserSettings } from '@/features/users/types'
 
 const api = { get: vi.fn(), patch: vi.fn() }
@@ -302,6 +303,151 @@ describe('Notifications (S-ME-06)', () => {
         renderPage(<Notifications />)
         await screen.findByRole('switch', { name: 'Phase change sound' })
         await expectNoA11yViolations()
+    })
+
+    describe('browser notifications (NOTIF-04, D-80, D-122)', () => {
+        afterEach(resetNotices)
+
+        const main = () => screen.findByRole('switch', { name: 'Browser notifications' })
+        const kinds = ['Mentions', 'Direct messages', 'Incoming calls', 'Phase changes']
+
+        it('has no group in a browser without notifications', async () => {
+            renderPage(<Notifications />)
+            await screen.findByRole('switch', { name: 'Phase change sound' })
+            expect(screen.queryByRole('heading', { name: 'Browser' })).not.toBeInTheDocument()
+            expect(screen.queryByRole('switch', { name: 'Browser notifications' })).not.toBeInTheDocument()
+        })
+
+        it('asks the browser as it is turned on; allowed, saves it and shows the four kinds, each saved', async () => {
+            const fake = installNotices('default', 'granted')
+            const user = userEvent.setup()
+            renderPage(<Notifications />)
+            const browser = await main()
+            expect(browser).toHaveAttribute('aria-checked', 'false')
+            expect(browser).toHaveAccessibleDescription(
+                'Lets you know while the NezFocus tab is hidden: mentions, direct messages, incoming calls, phase changes.'
+            )
+            expect(screen.queryByRole('switch', { name: 'Mentions' })).not.toBeInTheDocument()
+
+            await user.click(browser)
+            expect(fake.requestPermission).toHaveBeenCalledTimes(1)
+            await waitFor(() =>
+                expect(api.patch).toHaveBeenCalledWith('/users/me/settings', { browserNotifications: true })
+            )
+            expect(browser).toHaveAttribute('aria-checked', 'true')
+            expect(browser).toHaveAccessibleDescription('Lets you know while the NezFocus tab is hidden.')
+            for (const kind of kinds)
+                expect(await screen.findByRole('switch', { name: kind })).toHaveAttribute('aria-checked', 'true')
+
+            await user.click(screen.getByRole('switch', { name: 'Phase changes' }))
+            expect(api.patch).toHaveBeenLastCalledWith('/users/me/settings', { notifyPhaseChanges: false })
+            expect(screen.getByRole('switch', { name: 'Phase changes' })).toHaveAttribute('aria-checked', 'false')
+
+            await user.click(browser)
+            expect(api.patch).toHaveBeenLastCalledWith('/users/me/settings', { browserNotifications: false })
+            expect(screen.queryByRole('switch', { name: 'Mentions' })).not.toBeInTheDocument()
+        })
+
+        it('goes back off, saving nothing, when the box is closed or blocked; blocked, says how to allow them again', async () => {
+            const fake = installNotices('default', 'default')
+            const user = userEvent.setup()
+            renderPage(<Notifications />)
+            await user.click(await main())
+            await waitFor(() => expect(fake.requestPermission).toHaveBeenCalledTimes(1))
+            await waitFor(async () => expect(await main()).toHaveAttribute('aria-checked', 'false'))
+
+            fake.answer = 'denied'
+            await user.click(await main())
+            await waitFor(async () => expect(await main()).toBeDisabled())
+            expect(await main()).toHaveAttribute('aria-checked', 'false')
+            expect(api.patch).not.toHaveBeenCalled()
+            expect(screen.getByText('Your browser is blocking NezFocus notifications')).toBeInTheDocument()
+
+            await user.click(screen.getByRole('button', { name: 'How to turn them back on' }))
+            const help = await screen.findByRole('dialog', { name: 'Turn notifications back on' })
+            expect(within(help).getAllByRole('listitem')).toHaveLength(3)
+            expect(fake.requestPermission).toHaveBeenCalledTimes(2)
+        })
+
+        it('stays on and still while the browser box is open (browser-asking): a second click saves nothing', async () => {
+            const fake = installNotices('default')
+            let answer: (said: NotificationPermission) => void = () => undefined
+            fake.requestPermission.mockImplementationOnce(
+                () =>
+                    new Promise<NotificationPermission>((resolve) => {
+                        answer = (said) => {
+                            fake.permission = said
+                            resolve(said)
+                        }
+                    })
+            )
+            const user = userEvent.setup()
+            renderPage(<Notifications />)
+            const browser = await main()
+            await user.click(browser)
+            expect(browser).toHaveAttribute('aria-checked', 'true')
+            expect(browser).toBeDisabled()
+            await user.click(browser)
+            expect(api.patch).not.toHaveBeenCalled()
+
+            act(() => answer('granted'))
+            await waitFor(() =>
+                expect(api.patch).toHaveBeenCalledWith('/users/me/settings', { browserNotifications: true })
+            )
+            expect(api.patch).toHaveBeenCalledTimes(1)
+            expect(browser).toBeEnabled()
+        })
+
+        it('turns on at once where the browser allowed them before', async () => {
+            const fake = installNotices('granted')
+            const user = userEvent.setup()
+            renderPage(<Notifications />)
+            await user.click(await main())
+            expect(api.patch).toHaveBeenCalledWith('/users/me/settings', { browserNotifications: true })
+            expect(fake.requestPermission).not.toHaveBeenCalled()
+            expect(await screen.findByRole('switch', { name: 'Mentions' })).toBeInTheDocument()
+        })
+
+        it('on for the account, never asked in this browser: offers to allow them here', async () => {
+            const fake = installNotices('default', 'granted')
+            const user = userEvent.setup()
+            renderPage(<Notifications />, { browserNotifications: true })
+            expect(await main()).toHaveAttribute('aria-checked', 'true')
+            expect(screen.getByText("This browser hasn't allowed notifications yet")).toBeInTheDocument()
+            expect(screen.queryByRole('switch', { name: 'Mentions' })).not.toBeInTheDocument()
+
+            await user.click(screen.getByRole('button', { name: 'Allow in this browser' }))
+            expect(fake.requestPermission).toHaveBeenCalledTimes(1)
+            expect(await screen.findByRole('switch', { name: 'Mentions' })).toBeInTheDocument()
+            expect(screen.queryByText("This browser hasn't allowed notifications yet")).not.toBeInTheDocument()
+            expect(api.patch).not.toHaveBeenCalled()
+        })
+
+        it('blocked, never asks again; allowed in the browser meanwhile, the page follows as the tab comes back', async () => {
+            const fake = installNotices('denied')
+            renderPage(<Notifications />, { browserNotifications: true })
+            const browser = await main()
+            expect(browser).toBeDisabled()
+            expect(browser).toHaveAttribute('aria-checked', 'false')
+            expect(screen.getByText('Your browser is blocking NezFocus notifications')).toBeInTheDocument()
+            expect(screen.queryByRole('switch', { name: 'Mentions' })).not.toBeInTheDocument()
+
+            fake.permission = 'granted'
+            act(() => {
+                window.dispatchEvent(new Event('focus'))
+            })
+            expect(await main()).toBeEnabled()
+            expect(await main()).toHaveAttribute('aria-checked', 'true')
+            expect(screen.getByRole('switch', { name: 'Mentions' })).toBeInTheDocument()
+            expect(fake.requestPermission).not.toHaveBeenCalled()
+        })
+
+        it('has no accessibility problems with the four kinds shown', async () => {
+            installNotices('granted')
+            renderPage(<Notifications />, { browserNotifications: true })
+            await screen.findByRole('switch', { name: 'Mentions' })
+            await expectNoA11yViolations()
+        })
     })
 })
 

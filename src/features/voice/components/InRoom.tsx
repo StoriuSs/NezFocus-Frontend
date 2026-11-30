@@ -6,6 +6,7 @@ import { RoomContext, useIsSpeaking, useParticipants } from '@livekit/components
 import { Track, type Participant, type Room } from 'livekit-client'
 import { PageLoader } from '@/components/PageLoader'
 import { StudyStage, useEndedHere, type StudyRoomView } from '@/features/study'
+import { NotifyAskBanner } from '@/features/users'
 import { useToastEdge } from '@/hooks/useToastArea'
 import { useOrderedPeople } from '../hooks/useOrderedPeople'
 import { useLeaveRoom } from '../hooks/useLeaveRoom'
@@ -249,6 +250,8 @@ function Stage({
     useToastEdge('barTop', bar, !studyStage)
     const view = useVoiceStore((state) => state.roomView)
     const rejoined = useVoiceStore((state) => state.call?.rejoined ?? false)
+    // A device blocked has its strip: with the connection's, two at most (C-16), the invitation waits.
+    const deviceBlocked = useVoiceStore((state) => state.mic === 'blocked' || state.camera === 'blocked')
     const { t: words } = useTranslation('voice')
     const devices = (
         <>
@@ -278,6 +281,12 @@ function Stage({
         return (
             <div className='flex min-h-full flex-col'>
                 <BlockedBanner onHowTo={setHelp} />
+                {/* In a session: the invitation to turn the browser's notifications on, under the strips of the app (06 S-NOTI-02). */}
+                {room.session && !deviceBlocked ? (
+                    <Suspense fallback={null}>
+                        <NotifyAskBanner />
+                    </Suspense>
+                ) : null}
                 <p className='sr-only' aria-live='polite'>
                     {said}
                 </p>

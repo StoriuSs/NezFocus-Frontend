@@ -5,7 +5,7 @@ import '@/i18n/settings'
 import { tellOtherTabs } from '../lib/settings-sync'
 import type { SettingsChanges, UserSettings } from '../types'
 import { userKeys } from './keys'
-import { updateSettings } from './settings.api'
+import { readSettingsAgain, updateSettings } from './settings.api'
 
 /**
  * Save one choice or switch of a settings page (10-settings › Quy ước › Lưu
@@ -34,7 +34,7 @@ export function useUpdateSettings() {
         onError: (_error, changes, context) => {
             if (context?.before) queryClient.setQueryData(userKeys.settings(), context.before)
             // Another save may have landed meanwhile: settle on what the server holds.
-            void queryClient.invalidateQueries({ queryKey: userKeys.settings() })
+            readSettingsAgain(queryClient)
             toast.error(t('toasts.notSaved'), {
                 action: { label: t('toasts.retry'), onClick: () => mutation.mutate(changes) }
             })

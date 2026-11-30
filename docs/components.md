@@ -246,7 +246,7 @@ too, each language by its own name.
 ### `Banner`
 
 `src/components/Banner.tsx` (C-16): one line of news about the page, with an
-icon; neutral (`surface-2` background, `text-secondary`), no action, the
+icon; neutral (`surface-2` background, `text-secondary`), the
 input's corners. A status (`role="status"`), read out when it appears. In the
 AuthShell it sits at the top of the form block, above the card: the sign-in
 page says there why a session ended (S-AUTH-03 `session-revoked`).
@@ -257,8 +257,11 @@ page says there why a session ended (S-AUTH-03 `session-revoked`).
 
 `variant='strip'` is the 36-high band right under a page's Header, full
 width, no corners (C-16 in the content area); `iconClassName` spins the
-`reconnecting` icon. `ConnectionBanner` (`src/components/shell/`) is the one
-user so far.
+`reconnecting` icon. `ConnectionBanner` (`src/components/shell/`) is the
+system strip of every page. `actions` puts buttons at the strip's end: the
+invitation to turn the browser's notifications on (`NotifyAskBanner` of
+`users`, 06 S-NOTI-02 `ask`: "Bật" and ✕), under the Header of a study room
+in session and of a running Solo, below the system strip (two strips at most).
 
 ## Settings rows
 
@@ -691,6 +694,19 @@ While the title has a number the tab's icon has the unread dot (D-42, D-260 7):
 `showUnreadDot` (`src/lib/favicon.ts`) points the two icon links of
 `index.html` at `favicon-unread.svg` / `favicon-unread-32.png` (`public/`,
 exported next to X-02's in `design/assets/brand/`), and back at 0.
+
+## Browser notifications
+
+`src/lib/browser-notices.ts` (NOTIF-04, D-260, D-263): what this browser says
+(`noticePermission`, `askNoticePermission`, `useNoticePermission` in
+`src/hooks/`, read again as the tab comes back), and `showNotice({ id, tag,
+title, body, renotify, stay, onClick })`: shown only when the browser allows
+it and no NezFocus tab is in sight (`anyTabVisible` asks the other tabs on a
+BroadcastChannel; the AppShell opens it with `answerVisibleAsks`), once per
+event however many tabs hear it (`navigator.locks` on `id`), the words on
+one line cut at 120 characters; a click brings the tab forward and runs
+`onClick`. Each feature says its own kind. The settings group is S-ME-06
+(`users/pages/Notifications.tsx`, "Cách bật lại" in `NoticesHelp`).
 
 ## Keys
 

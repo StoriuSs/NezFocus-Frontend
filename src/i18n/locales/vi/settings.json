@@ -24,7 +24,32 @@
     "studySessions": "Phiên học",
     "phaseSound": "Âm báo chuyển pha",
     "phaseSoundHint": "Phát một âm ngắn khi chuyển giữa Tập trung và Nghỉ.",
-    "playSample": "Nghe thử"
+    "playSample": "Nghe thử",
+    "browser": "Trình duyệt",
+    "browserNotifications": "Thông báo của trình duyệt",
+    "browserHint": "Báo khi tab NezFocus đang ẩn: được nhắc tới, tin nhắn riêng, cuộc gọi đến, chuyển pha.",
+    "browserHintOn": "Báo khi tab NezFocus đang ẩn.",
+    "kinds": {
+      "mentions": "Được nhắc tới",
+      "directMessages": "Tin nhắn riêng",
+      "incomingCalls": "Cuộc gọi đến",
+      "phaseChanges": "Chuyển pha"
+    },
+    "notAllowed": "Trình duyệt này chưa cho phép thông báo",
+    "allowHere": "Cho phép trên trình duyệt này",
+    "blocked": "Trình duyệt đang chặn thông báo của NezFocus",
+    "howTo": "Cách bật lại",
+    "blockedHelp": {
+      "title": "Bật lại thông báo",
+      "step1": "1. Bấm biểu tượng ở đầu thanh địa chỉ, cạnh địa chỉ trang.",
+      "step2": "2. Ở mục Thông báo, chọn Cho phép.",
+      "step3": "3. Nếu công tắc chưa đổi, tải lại trang."
+    },
+    "ask": {
+      "text": "Bật thông báo để biết khi hết giờ tập trung, kể cả khi bạn ở tab khác.",
+      "turnOn": "Bật",
+      "dismiss": "Bỏ qua lời mời bật thông báo"
+    }
   },
   "privacy": {
     "directMessages": "Tin nhắn riêng",

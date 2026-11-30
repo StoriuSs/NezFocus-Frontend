@@ -191,6 +191,13 @@ chunk of its own name, `NotificationStyles-<hash>.css`, "Notifications CSS"
 in `.size-limit.mjs`). The badge's `useUnreadNotificationCount` is not lazy
 and sits in the AppShell's chunk (M3 L6b).
 
+The invitation to turn the browser's notifications on (06 S-NOTI-02 `ask`,
+M7 L4a) is a lazy export of `src/features/users/index.ts`,
+`NotifyAskBanner`: the study room's page and the Solo page show it inside a
+`Suspense` (fallback none) while a session runs. Its chunk brings the
+`settings` words and `useUpdateSettings`, which the first download would
+otherwise carry for every page (about 2.5 kB).
+
 A study room's stage (M5 L5a) is lazy inside a joined room's page:
 `src/features/study/index.ts` exports `StudyStage` (the ring and its seats,
 the Host's controls, the start and cycle dialogs, the summary) lazily, the

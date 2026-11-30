@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { tellOtherTabs } from '../lib/settings-sync'
 import type { ChosenPresence, UserSettings } from '../types'
 import { userKeys } from './keys'
-import { updateSettings } from './settings.api'
+import { readSettingsAgain, updateSettings } from './settings.api'
 
 /**
  * Choose a status in one's menu (S-ME-01, REQ-AUTH-07): the ✓ moves at once
@@ -35,7 +35,7 @@ export function useChoosePresence() {
         },
         onError: (_error, presence, context) => {
             if (context?.before) queryClient.setQueryData(userKeys.settings(), context.before)
-            void queryClient.invalidateQueries({ queryKey: userKeys.settings() })
+            readSettingsAgain(queryClient)
             toast.error(t('shell.me.statusNotSaved'), {
                 action: { label: t('buttons.tryAgain'), onClick: () => mutation.mutate(presence) }
             })

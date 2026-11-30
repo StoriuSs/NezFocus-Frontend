@@ -119,7 +119,11 @@ const settingsApi = vi.hoisted(() => {
         held,
         fetchSettings: vi.fn(async () => ({ ...held })),
         updateSettings: vi.fn(async (changes: Record<string, unknown>) => Object.assign(held, changes) && { ...held }),
-        settingsQuery: { queryKey: ['users', 'settings'], queryFn: async () => ({ ...held }), staleTime: 60_000 }
+        settingsQuery: { queryKey: ['users', 'settings'], queryFn: async () => ({ ...held }), staleTime: 60_000 },
+        readSettingsAgain: (client: { fetchQuery: (options: object) => Promise<unknown> }) =>
+            void client
+                .fetchQuery({ queryKey: ['users', 'settings'], queryFn: async () => ({ ...held }), staleTime: 0 })
+                .catch(() => undefined)
     }
 })
 vi.mock('@/features/users/api/settings.api', () => settingsApi)

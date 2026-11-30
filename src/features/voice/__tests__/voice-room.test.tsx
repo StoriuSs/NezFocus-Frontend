@@ -1,5 +1,5 @@
 import { createContext, StrictMode, type ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { connectProfilePopover, userKeys, type ProfilePopoverProps } from '@/features/users'
 import { expectNoA11yViolations } from '@/test/a11y'
 import { apiError } from '@/test/helpers'
+import { installNotices, resetNotices } from '@/test/browser-notices'
 import type { DeviceAnswer, JoinDevices, LinkEvents } from '@/lib/livekit'
 import type { Room } from 'livekit-client'
 import type { RoomPerson, VoiceDirectory, VoiceRoom, VoiceToken } from '../types'
@@ -704,6 +705,29 @@ describe('the room once joined (S-ROOM-06 voice)', () => {
             'bg-surface-3',
             'text-text-primary'
         )
+    })
+
+    it('invites one to turn notifications on under the Header while its session runs, not in a room without one, nor over a device blocked (06 S-NOTI-02 ask, C-16)', async () => {
+        installNotices('default')
+        onTestFinished(resetNotices)
+        const invitation = 'Turn on notifications to know when focus time is up, even from another tab.'
+        await joinRoom({ serverId: 'ot', channelId: 'quiet', name: 'Phòng học im lặng' })
+        live.participants = [{ identity: AN, name: 'An', isMicrophoneEnabled: false }]
+        client.setQueryData(userKeys.settings(), { notificationPromptDismissed: false })
+        const quiet = { channelId: 'quiet', name: 'Phòng học im lặng', isStudyRoom: true, people: [person(AN, 'An')] }
+        const { rerender } = show(room(quiet))
+        await screen.findByRole('group', { name: '1 person in the room' }, { timeout: 5000 })
+        expect(screen.queryByText(invitation)).toBeNull()
+
+        rerender(
+            <VoiceRoomView room={room({ ...quiet, session: roomSessionOf(studySession({ channelId: 'quiet' })) })} />
+        )
+        expect(await screen.findByText(invitation)).toBeVisible()
+
+        // The connection strip and the mic blocked are already two: the more important one stays.
+        act(() => useVoiceStore.setState({ mic: 'blocked' }))
+        expect(screen.getByText(/Your browser is blocking the mic/)).toBeVisible()
+        expect(screen.queryByText(invitation)).toBeNull()
     })
 
     it('leaves without asking, then offers to join again (C-21, 07 P4)', async () => {
