@@ -31,7 +31,7 @@ function PrivacyContent({ settings }: { settings: UserSettings }) {
     const blockList = connectedBlockList()
 
     return (
-        <div className='max-w-settings space-y-8 p-6 lg:p-8'>
+        <div className='box-content max-w-settings space-y-8 p-6 lg:p-8'>
             <SettingsGroup id='direct-messages' title={t('privacy.directMessages')}>
                 <SwitchRow
                     label={t('privacy.allowServerMembers')}

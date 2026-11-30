@@ -69,7 +69,7 @@ export function BansSettings({ server }: { server: Server }) {
     )
 
     return (
-        <div className='flex w-full max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>
+        <div className='box-content flex max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>
             <p className='text-body-sm text-text-secondary'>{t('bans.description')}</p>
             {total >= SEARCH_FROM ? (
                 <div className='relative w-80'>

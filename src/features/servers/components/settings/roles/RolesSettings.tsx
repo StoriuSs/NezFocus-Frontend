@@ -248,7 +248,7 @@ export function RolesSettings({ server }: { server: Server }) {
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-    return <div className='flex w-full max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>{children}</div>
+    return <div className='box-content flex max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>{children}</div>
 }
 
 /** dnd-kit's own announcements are English; the page says its own (aria-live). */

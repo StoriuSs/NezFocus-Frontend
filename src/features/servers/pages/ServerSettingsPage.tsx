@@ -75,7 +75,7 @@ export default function ServerSettingsPage() {
 /** S-SET-01: picture, name (save bar), welcome channel; for the owner, handing over and deleting (Q15). */
 function Overview({ server }: { server: Server }) {
     return (
-        <div className='flex w-full max-w-settings flex-1 flex-col gap-8 p-6 pb-6 lg:p-8 lg:pb-6'>
+        <div className='box-content flex max-w-settings flex-1 flex-col gap-8 p-6 pb-6 lg:p-8 lg:pb-6'>
             <ServerIconSetting server={server} />
             <ServerNameForm server={server} after={server.isOwner ? <OwnerSettings server={server} /> : null}>
                 <WelcomeChannelSetting server={server} />

@@ -27,7 +27,7 @@ function SettingsContent() {
     const username = profile?.username ?? undefined
 
     return (
-        <div className='max-w-settings space-y-8 p-6 lg:p-8'>
+        <div className='box-content max-w-settings space-y-8 p-6 lg:p-8'>
             <SettingsGroup id='sign-in' title={t('settings.signIn.title')}>
                 {!profile && error ? (
                     <div className='flex flex-col items-start gap-4 py-2'>

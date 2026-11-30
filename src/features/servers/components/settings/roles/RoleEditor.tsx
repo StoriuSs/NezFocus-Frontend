@@ -106,7 +106,9 @@ export function RoleEditor({ server, roleId }: { server: Server; roleId: string 
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-    return <div className='flex w-full max-w-settings flex-1 flex-col gap-4 p-6 pb-6 lg:p-8 lg:pb-6'>{children}</div>
+    return (
+        <div className='box-content flex max-w-settings flex-1 flex-col gap-4 p-6 pb-6 lg:p-8 lg:pb-6'>{children}</div>
+    )
 }
 
 /** Back to the list, saying why (once: StrictMode runs effects twice). */

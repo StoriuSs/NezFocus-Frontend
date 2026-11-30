@@ -160,7 +160,8 @@ export default {
                 panel: '280px'
             },
             maxWidth: {
-                // DESIGN.md › Layout, reading width of the settings pages.
+                // DESIGN.md › Layout, reading width of the settings pages: of the content, so a
+                // padded page wrapper is `box-content` (frames: 720 of content, the padding outside).
                 settings: '720px',
                 // The dialogs' width in the frames (S-ME-02, S-ME-03, S-AUTH-03).
                 dialog: '440px'

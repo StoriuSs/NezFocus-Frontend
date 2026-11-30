@@ -158,7 +158,7 @@ export function MembersSettings({ server }: { server: Server }) {
     const slow = members.isPlaceholderData && waited
 
     return (
-        <div className='flex w-full max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>
+        <div className='box-content flex max-w-settings flex-1 flex-col gap-4 p-6 lg:p-8'>
             <div className='flex items-center gap-3'>
                 <div className='relative w-80'>
                     <Search
