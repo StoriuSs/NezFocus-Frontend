@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ShellPage } from '@/components/shell/ShellPage'
 import { Button } from '@/components/ui/button'
 import { useProfile } from '@/features/users'
+import { useSignInMethods } from '@/features/auth/api/useSignInMethods'
 import { ChangePasswordDialog } from '@/features/auth/components/ChangePasswordDialog'
 import { SessionsSection } from '@/features/auth/components/SessionsSection'
 import { DeleteAccountSection } from '@/features/auth/components/DeleteAccountSection'
@@ -25,6 +26,8 @@ function SettingsContent() {
     const { data: profile, error, refetch } = useProfile()
     const email = profile?.email ?? undefined
     const username = profile?.username ?? undefined
+    // Only when linked; still shown if the server no longer offers Google (S-AUTH-05 › G6, edge).
+    const google = useSignInMethods().data?.providers.includes('google') ?? false
 
     return (
         <div className='box-content max-w-settings space-y-8 p-6 lg:p-8'>
@@ -43,10 +46,20 @@ function SettingsContent() {
                             value={email}
                             description={t('settings.signIn.emailHint')}
                         />
+                        {/* No way to unlink: the base has none (G6). */}
+                        {google ? (
+                            <SettingsRow
+                                label={t('settings.signIn.google')}
+                                value={t('settings.signIn.googleLinked')}
+                                description={t('settings.signIn.googleHint')}
+                            />
+                        ) : null}
                         {/* Every account has a password (D-130). */}
                         <SettingsRow
                             label={t('settings.signIn.password')}
-                            description={t('settings.signIn.passwordHint')}
+                            description={t(
+                                google ? 'settings.signIn.passwordHintGoogle' : 'settings.signIn.passwordHint'
+                            )}
                             control={email ? <ChangePasswordDialog email={email} username={username} /> : null}
                         />
                     </>

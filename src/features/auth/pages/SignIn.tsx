@@ -32,6 +32,7 @@ import { deletionDate } from '@/features/auth/lib/deletion-date'
 import { AuthCard } from '@/features/auth/components/AuthCard'
 import { PasswordInput } from '@/features/auth/components/PasswordInput'
 import { OAuthButtons } from '@/features/auth/components/OAuthButtons'
+import { useOAuthFailure } from '@/features/auth/hooks/useOAuthFailure'
 
 interface Values {
     email: string
@@ -97,6 +98,8 @@ export default function SignIn() {
     const method: SignInMethod =
         !params.has(METHOD_PARAM) && ended === 'password-changed' ? 'password' : signInMethodOf(params)
     const [problem, setProblem] = useState<RequestFailure | null>(null)
+    // Back from Google without signing in: said until the form is sent (S-AUTH-05 › G3).
+    const [googleFailure, forgetGoogleFailure] = useOAuthFailure()
     const [limit, setLimit] = useState<Limit | null>(null)
     const wait = useCountdown(limit?.until)
     useDocumentTitle(t('signIn.tab'))
@@ -137,6 +140,7 @@ export default function SignIn() {
         else if (rememberedSignInMethod() === 'password') query.set(METHOD_PARAM, 'code')
         else query.delete(METHOD_PARAM)
         setProblem(null)
+        forgetGoogleFailure()
         setLimit(null)
         clearErrors()
         const kept = getValues('email').trim()
@@ -188,6 +192,7 @@ export default function SignIn() {
 
     async function onSubmit(values: Values) {
         setProblem(null)
+        forgetGoogleFailure()
         const address = values.email.trim()
         if (method === 'code') await sendCode(address)
         else await signInWithPassword(address, values.password)
@@ -276,7 +281,7 @@ export default function SignIn() {
                         {method === 'code' ? t('signIn.sendCode') : t('signIn.submit')}
                     </Button>
                 </form>
-                <OAuthButtons next={params.get('next')} disabled={isSubmitting}>
+                <OAuthButtons page='sign-in' failure={googleFailure} disabled={isSubmitting}>
                     <Button
                         type='button'
                         variant='outline'

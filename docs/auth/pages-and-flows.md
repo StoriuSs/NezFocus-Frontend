@@ -66,10 +66,14 @@ waiting for them travels as `?invite=`:
    (`withFlow(path, search)` in `paths.ts`): login → verify → welcome,
    login → register → verify → welcome, login → forgot → reset. The sign-in
    page's own `?method=` stays on it.
-3. "Continue with Google" hands `next` to the API, which hands it back on
-   `/auth/callback`. The API's own name for it is `redirect`:
-   `oauthStartUrl(provider, next)` in [oauth.ts](../../src/features/auth/lib/oauth.ts)
-   sends `?redirect=`, and the callback page reads `?redirect=` back.
+3. "Continue with Google" notes the page and its flow in the tab's
+   `sessionStorage` (`auth:oauth-from`, `recordOAuthDeparture` in
+   [oauth.ts](../../src/features/auth/lib/oauth.ts)), and hands the API where
+   the flow is heading, `next` or else the invite page (`flowTarget`), as
+   `?redirect=`, the API's name for it. `/auth/callback` goes on with the
+   note's flow; a tab without the note (opened with a middle click, storage
+   blocked) rebuilds it from `?redirect=` (`flowOf`: `/invite/<code>` is
+   `?invite=` again).
 4. Once signed in, the page goes to `afterSignIn(account, search)`, with
    `replace`, so the browser's Back button does not return to a sign-in page.
    An account that has not done "complete your account" goes to `/welcome`,
@@ -101,6 +105,7 @@ holds the shapes (`authPageState(email, extra)`, `useAuthPageState()`):
 | `email` | register, login (sending a code, "Forgot password?", "Create an account", switching between the two ways), forgot-password (moving on, and Back), verify's Back and "Sign in with password", reset-password's Back | the next page | Fill the address in, or show it as text |
 | `from: 'register' \| 'login'` | the page that sent the code | verify | Where Back returns; whether to say "you already have an account" |
 | `via: 'google'` | `/auth/callback` | welcome | The subtitle says the address was confirmed through Google |
+| `oauthFailure` | `/auth/callback`, back from Google without signing in | login, register (`useOAuthFailure`) | Why, said above the Google button; taken off the history entry once read, so a reload or Back does not say it again |
 
 Why not the address bar: an email address in the URL ends up in the browser's
 history, the web server's access log and the page addresses error tracking
@@ -485,9 +490,9 @@ the return page in [OAuthCallback.tsx](../../src/features/auth/pages/OAuthCallba
 the button shows when its `providers` list has `google`. While that loads, or
 if the API cannot be asked, there is no button: no button beats a button that
 leads nowhere. It is a plain link (`<a href>`) to
-`${VITE_API_URL}/auth/google?redirect=<the page's ?next=>`, on `/login` and
-`/register`. On `/login`, while the form is being sent, it is a disabled button
-instead, not a link to follow; a limit on the form does not disable it, since
+`${VITE_API_URL}/auth/google?redirect=<?next=, else the invite page>`, on
+`/login` and `/register` (`OAuthButtons` with `page`). While the form is
+being sent, it is a disabled button instead, not a link to follow; a limit on the form does not disable it, since
 Google does not use those limits.
 
 ```mermaid
@@ -509,31 +514,33 @@ sequenceDiagram
     App->>App: /welcome?next=/settings/profile if incomplete, else /settings/profile
 ```
 
-**The return page, `/auth/callback`.** On success the API has set the refresh
-cookie and nothing else, so the page does what a reload does: trades the
-cookie for an access token (`resumeFromCookie()`,
+**The return page, `/auth/callback`** (S-AUTH-05 `redirecting`, G2): a
+spinner and "Signing in with Google…", gone by `replace`. On success the API
+has set the refresh cookie and nothing else, so the page does what a reload
+does: trades the cookie for an access token (`resumeFromCookie()`,
 [session.md](./session.md#starting-a-session)), loads the user, tells the
-other tabs, and goes on as every sign-in does: `afterSignIn` with
-`?redirect=` as `next`, and `replace` (Back does not return to the callback).
-A new account made with Google, or one never completed, lands on `/welcome`
-with `via: 'google'`: the display name is filled in from Google, and the
-person still chooses a username and a password (every account has one,
-D-130). An account waiting to be deleted lands on `/login` with its address,
-under the restore dialog. It runs once, even though React runs effects twice in development.
+other tabs, and goes on as every sign-in does: `afterSignIn` with the flow
+the button's page noted (else the one `?redirect=` gives), and `replace`
+(Back does not return to the callback). A new account made with Google, or
+one never completed, lands on `/welcome` with `via: 'google'`: the display
+name is filled in from Google, and the person still chooses a username and a
+password (every account has one, D-130). An account waiting to be deleted
+lands on `/login` with its address, under the restore dialog. It runs once,
+even though React runs effects twice in development.
 
-What the page reads from its address:
+Coming back without signing in (G3), the page goes back, with `replace`, to
+the page the button was on (`/login` when there is no note), with its flow:
 
-| Query | Meaning | The page |
+| Query | Meaning | The page it goes back to |
 |---|---|---|
-| `?error=cancelled` | The person cancelled at Google | "Sign-in with Google was cancelled." and "Back to sign in" |
-| `?error=email_unverified` | Google has not verified the account's address | "Google hasn't verified this account's email address, so it can't be used to sign in here." |
-| `?error=account_deleted` | The account linked to this Google account was deleted | "The account linked to this Google account has been deleted." |
-| any other `?error=` | Something failed (the API logged why) | "Sign-in with Google didn't work. Try again, or sign in with your email." |
-| `?redirect=` | Where the person was heading | Used as `next`, checked again by `safeNext` |
-| none of these | Success | Takes up the session as above. No session to take up: the "didn't work" message |
+| `?error=cancelled` | The person cancelled at Google | Says nothing |
+| `?error=email_unverified` | Google has not verified the account's address | "Google hasn't verified this Google account's email, so it can't be used on NezFocus." above the Google button |
+| `?error=account_deleted` | The account linked to this Google account was deleted for good (D-261) | "The NezFocus account linked to this Google account has been deleted." above the button |
+| any other `?error=`, or no session to take up | Something failed (the API logged why) | "Couldn't sign in with Google. Try again, or use a one-time code." above the button |
+| `?redirect=` | Where the person was heading | The flow when the tab has no note; checked again by `safeNext` |
 
-"Back to sign in" keeps the page to come back to (`/login?next=...`). The
-page used to read `?notice=password_removed` and show a toast; that is gone.
+The message goes when the form is sent or, on `/login`, when the person
+switches to the other way in.
 
 Which account a Google sign-in lands in (a new one, or an existing one with
 the same address) is the API's decision: the API starter's

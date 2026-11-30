@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -19,6 +19,7 @@ import { formatWait, type RateLimitReason } from '@/features/auth/lib/form-error
 import { requestFailure, useMessageText, type RequestFailure } from '@/features/auth/lib/form-problem'
 import { AuthCard } from '@/features/auth/components/AuthCard'
 import { OAuthButtons } from '@/features/auth/components/OAuthButtons'
+import { useOAuthFailure } from '@/features/auth/hooks/useOAuthFailure'
 
 /** Messages are keys, put into words when shown (form-problem.ts). */
 const emailSchema = z.object({
@@ -41,9 +42,10 @@ export default function Register() {
     const text = useMessageText()
     const navigate = useNavigate()
     const { pathname, search } = useLocation()
-    const [params] = useSearchParams()
     const handedOver = useAuthPageState()
     const [problem, setProblem] = useState<RequestFailure | null>(null)
+    // Back from Google without signing in: said until the form is sent (S-AUTH-05 › G3).
+    const [googleFailure, forgetGoogleFailure] = useOAuthFailure()
     // A limit refused: the button waits it out (D-67).
     const [limit, setLimit] = useState<{ reason?: RateLimitReason; until: number; email: string } | null>(null)
     const wait = useCountdown(limit?.until)
@@ -71,6 +73,7 @@ export default function Register() {
 
     async function onSubmit(values: Values) {
         setProblem(null)
+        forgetGoogleFailure()
         const address = values.email.trim()
         const next = withFlow(AUTH_PATHS.verify, search)
         const state = authPageState(address, { from: 'register' })
@@ -148,7 +151,7 @@ export default function Register() {
                     {t('register.submit')}
                 </Button>
             </form>
-            <OAuthButtons next={params.get('next')} />
+            <OAuthButtons page='register' failure={googleFailure} disabled={isSubmitting} />
         </AuthCard>
     )
 }

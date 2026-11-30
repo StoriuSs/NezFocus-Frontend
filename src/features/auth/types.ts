@@ -9,5 +9,7 @@ export type AccountCompletion = ApiModel<'CompleteAccountRequestDto'>
 export type AuthOptions = ApiModel<'AuthOptionsResponseDto'>
 /** The signed-in devices (GET /auth/sessions). */
 export type SessionList = ApiModel<'SessionListResponseDto'>
+/** How the signed-in account signs in: a password, and providers linked (`google`), D-261. */
+export type SignInMethods = ApiModel<'SignInMethodsResponseDto'>
 /** One signed-in device: its browser, system and IP as of its last use (D-138). */
 export type SessionInfo = ApiModel<'SessionResponseDto'>

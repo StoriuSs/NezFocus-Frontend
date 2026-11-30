@@ -1,64 +1,67 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { PageLoader } from '@/components/PageLoader'
+import { Loader2 } from 'lucide-react'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { useAuthStore } from '@/features/auth/auth.store'
-import { afterSignIn, AUTH_PATHS, signInPath } from '@/features/auth/lib/paths'
-import { oauthFailure, type OAuthFailure } from '@/features/auth/lib/oauth'
+import { afterSignIn, AUTH_PATHS, flowOf, withFlow } from '@/features/auth/lib/paths'
+import { oauthFailure, takeOAuthDeparture, type OAuthFailure } from '@/features/auth/lib/oauth'
 import { authPageState } from '@/features/auth/lib/page-state'
-import { AuthCard, Notice } from '@/features/auth/components/AuthCard'
 
 /**
- * Where the API sends the browser back after signing in with Google.
+ * Where the API sends the browser back after signing in with Google
+ * (S-AUTH-05 `redirecting`, G2): a spinner and one line, gone by `replace`.
  *
  * On success the API has set the refresh cookie and nothing else: this page
  * trades it for an access token, as a reload does, then goes on as every
- * sign-in does (01-auth.md › Điều hướng): an account made just now, or never
- * completed, to "complete your account"; otherwise where the person was
- * heading. The API hands that back as `?redirect=` (checked again here). On
- * failure the API names the reason in `?error=`.
+ * sign-in does (01-auth.md › Điều hướng), with the flow the button's page
+ * noted (`?next` / `?invite`), else the API's `?redirect=`.
+ *
+ * On failure (`?error=`, or a cookie that buys no token) it goes back to the
+ * page the button was on, with its flow, saying why above the button; a
+ * cancel at Google says nothing (G3).
  */
 export default function OAuthCallback() {
     const { t } = useTranslation('auth')
     const [params] = useSearchParams()
     const navigate = useNavigate()
     const resumeFromCookie = useAuthStore((state) => state.resumeFromCookie)
-    const [failure, setFailure] = useState<OAuthFailure | null>(() => oauthFailure(params.get('error')))
     const started = useRef(false)
-    const next = params.get('redirect')
+    useDocumentTitle(t('oauth.tab'))
 
     useEffect(() => {
         // Once, even when React runs effects twice in development.
-        if (failure || started.current) return
+        if (started.current) return
         started.current = true
+        const departure = takeOAuthDeparture()
+        const redirect = params.get('redirect')
+        const flow = departure?.flow ?? (redirect ? flowOf(redirect) : '')
+
+        const goBack = (failure: OAuthFailure) => {
+            const page = departure?.page === 'register' ? AUTH_PATHS.register : AUTH_PATHS.signIn
+            void navigate(withFlow(page, flow), {
+                replace: true,
+                state: failure === 'cancelled' ? null : authPageState(undefined, { oauthFailure: failure })
+            })
+        }
+
+        const failure = oauthFailure(params.get('error'))
+        if (failure) return goBack(failure)
         void resumeFromCookie().then((signedIn) => {
-            if (!signedIn) return setFailure('failed')
+            if (!signedIn) return goBack('failed')
             const { isComplete, deletesAt, user } = useAuthStore.getState()
             const account = { completed: isComplete, pendingDeletion: deletesAt !== null }
-            void navigate(afterSignIn(account, next ? new URLSearchParams({ next }) : ''), {
+            void navigate(afterSignIn(account, flow), {
                 replace: true,
                 state: authPageState(account.pendingDeletion ? user?.email : undefined, { via: 'google' })
             })
         })
-    }, [failure, navigate, next, resumeFromCookie])
-
-    if (!failure) return <PageLoader className='min-h-40' />
+    }, [navigate, params, resumeFromCookie])
 
     return (
-        <AuthCard
-            title={t('oauthCallback.title')}
-            notice={<Notice tone='error'>{t(`oauthCallback.errors.${failure}`)}</Notice>}
-            footer={
-                <Link
-                    to={next ? signInPath(next) : AUTH_PATHS.signIn}
-                    replace
-                    className='font-medium text-primary hover:underline'
-                >
-                    {t('oauthCallback.backToSignIn')}
-                </Link>
-            }
-        >
-            {null}
-        </AuthCard>
+        <div role='status' className='flex flex-col items-center gap-3 py-8 text-center'>
+            <Loader2 className='size-6 animate-spin text-primary' aria-hidden='true' />
+            <p className='text-body text-text-secondary'>{t('oauth.redirecting')}</p>
+        </div>
     )
 }

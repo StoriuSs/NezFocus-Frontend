@@ -232,6 +232,23 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/auth/sign-in-methods': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        /** How this account signs in: a password, other providers (Google), or both (D-261). */
+        get: operations['PasswordController_signInMethods_v1']
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/auth/account/delete': {
         parameters: {
             query?: never
@@ -2079,6 +2096,12 @@ export interface components {
             language: 'vi' | 'en'
             current_password: string
             new_password: string
+        }
+        SignInMethodsResponseDto: {
+            /** @description The account has a password: email-and-password sign-in works. */
+            password: boolean
+            /** @description Other providers linked to the account, by id (`google`), sorted. */
+            providers: string[]
         }
         AccountDeletionResponseDto: {
             /**
@@ -4036,6 +4059,28 @@ export interface operations {
                     'application/json': {
                         meta: components['schemas']['ApiResponseMetaDto']
                         data: null
+                    }
+                }
+            }
+        }
+    }
+    PasswordController_signInMethods_v1: {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        requestBody?: never
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: components['schemas']['SignInMethodsResponseDto']
                     }
                 }
             }

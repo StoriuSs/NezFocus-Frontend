@@ -763,5 +763,140 @@ describe('the auth pages', () => {
             await waitFor(() => expect(where(router)).toBe('/welcome?next=%2Fprofile'))
             expect(handedOver(router)).toEqual({ via: 'google' })
         })
+
+        describe('with Google offered', () => {
+            beforeEach(() => {
+                authApi.options.mockResolvedValue({ providers: ['google'] })
+            })
+
+            const googleLink = () => screen.findByRole('link', { name: 'Continue with Google' })
+            /** Follows the link as far as jsdom can: the click, not the page change. */
+            async function follow(link: HTMLElement) {
+                link.addEventListener('click', (event) => event.preventDefault())
+                await userEvent.click(link)
+            }
+
+            it('tells the API where the flow was heading, an invite included (G7)', async () => {
+                renderAt('/register?invite=ABCD1234')
+                expect(await googleLink()).toHaveAttribute(
+                    'href',
+                    'http://api.test/api/v1/auth/google?redirect=%2Finvite%2FABCD1234'
+                )
+            })
+
+            it('comes back to the page it left from, with its flow, saying why it failed (G3)', async () => {
+                const first = renderAt('/register?invite=ABCD1234&utm=x')
+                await follow(await googleLink())
+                first.dispose()
+                cleanup()
+
+                const router = renderAt('/auth/callback?error=failed&redirect=%2Finvite%2FABCD1234')
+
+                await waitFor(() => expect(where(router)).toBe('/register?invite=ABCD1234'))
+                const message = await screen.findByText(
+                    "Couldn't sign in with Google. Try again, or use a one-time code."
+                )
+                // Just above the button (S-AUTH-05 › google-failed).
+                expect(message.compareDocumentPosition(await googleLink())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+                expect(authState.resumeFromCookie).not.toHaveBeenCalled()
+            })
+
+            it('says the failure once: a reload or Back to this entry does not say it again', async () => {
+                const router = renderAt('/register?invite=ABCD1234', {
+                    email: 'an.nguyen@gmail.com',
+                    oauthFailure: 'failed'
+                })
+
+                expect(
+                    await screen.findByText("Couldn't sign in with Google. Try again, or use a one-time code.")
+                ).toBeInTheDocument()
+                await waitFor(() => expect(handedOver(router)).toEqual({ email: 'an.nguyen@gmail.com' }))
+                expect(where(router)).toBe('/register?invite=ABCD1234')
+            })
+
+            it('rebuilds an invite from where the API says it was heading, when the tab has no note (G7)', async () => {
+                const router = renderAt('/auth/callback?error=failed&redirect=%2Finvite%2FABCD1234')
+
+                await waitFor(() => expect(where(router)).toBe('/login?invite=ABCD1234'))
+            })
+
+            it('forgets the failure once the person switches to another way of signing in', async () => {
+                const first = renderAt('/login')
+                await follow(await googleLink())
+                first.dispose()
+                cleanup()
+                renderAt('/auth/callback?error=failed')
+                const failure = "Couldn't sign in with Google. Try again, or use a one-time code."
+                expect(await screen.findByText(failure)).toBeInTheDocument()
+
+                await userEvent.click(screen.getByRole('button', { name: 'Sign in with password' }))
+
+                await screen.findByLabelText('Password')
+                expect(screen.queryByText(failure)).not.toBeInTheDocument()
+            })
+
+            it('says nothing when the person cancelled at Google', async () => {
+                const first = renderAt('/login?method=password')
+                await follow(await googleLink())
+                first.dispose()
+                cleanup()
+
+                const router = renderAt('/auth/callback?error=cancelled')
+
+                await waitFor(() => expect(where(router)).toBe('/login'))
+                await googleLink()
+                expect(screen.queryByText(/sign in with Google/)).not.toBeInTheDocument()
+            })
+
+            it('without a note of the page, goes to sign-in with where the API says it was heading', async () => {
+                const router = renderAt('/auth/callback?error=email_unverified&redirect=%2Fprofile')
+
+                await waitFor(() => expect(where(router)).toBe('/login?next=%2Fprofile'))
+                expect(
+                    await screen.findByText(
+                        "Google hasn't verified this Google account's email, so it can't be used on NezFocus."
+                    )
+                ).toBeInTheDocument()
+            })
+
+            it('says a refused cookie as a failure, on the page it left from', async () => {
+                const first = renderAt('/login')
+                await follow(await googleLink())
+                first.dispose()
+                cleanup()
+                authState.resumeFromCookie.mockResolvedValue(false)
+
+                const router = renderAt('/auth/callback?redirect=%2Fstudy')
+
+                await waitFor(() => expect(where(router)).toBe('/login'))
+                expect(
+                    await screen.findByText("Couldn't sign in with Google. Try again, or use a one-time code.")
+                ).toBeInTheDocument()
+            })
+
+            it('goes on with the flow it left with: an invite waits after "complete your account"', async () => {
+                const first = renderAt('/login?invite=ABCD1234')
+                await follow(await googleLink())
+                first.dispose()
+                cleanup()
+                authState.resumeFromCookie.mockImplementation(async () => {
+                    authState.isComplete = false
+                    return true
+                })
+
+                const router = renderAt('/auth/callback?redirect=%2Finvite%2FABCD1234')
+
+                await waitFor(() => expect(where(router)).toBe('/welcome?invite=ABCD1234'))
+                // Read once: a later visit to the callback does not find it.
+                expect(sessionStorage.length).toBe(0)
+            })
+
+            it('shows a spinner and one line while it signs in, with no problems', async () => {
+                authState.resumeFromCookie.mockReturnValue(new Promise(() => {}))
+                renderAt('/auth/callback')
+                expect(await screen.findByRole('status')).toHaveTextContent('Signing in with Google…')
+                await expectNoA11yViolations()
+            })
+        })
     })
 })

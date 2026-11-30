@@ -64,11 +64,29 @@ const INVITE_CODE = /^[A-Za-z0-9]{8,10}$/
  * a link's `?channel=` in `next`, since `invite` holds the code alone.
  */
 export function flowNext(params: URLSearchParams): string {
+    return safeNext(flowTarget(params))
+}
+
+/**
+ * The flow's own destination, unchecked: `?next=`, else the invite page of
+ * `?invite=`; undefined when it has neither (home is the reader's default).
+ */
+export function flowTarget(params: URLSearchParams): string | undefined {
     const invite = params.get('invite')
     // The servers feature's invitePath (SERVERS_PATHS.invite), written out:
     // auth does not import servers, and this file is in the first download.
     const pending = invite && INVITE_CODE.test(invite) ? `/invite/${invite}` : undefined
-    return safeNext(params.get('next') ?? pending)
+    return params.get('next') ?? pending
+}
+
+/**
+ * The flow for a destination `flowTarget` gave: an invite page becomes
+ * `?invite=` again (the invite banner reads it), anything else `?next=`.
+ * For a sign-in that came back without the note of its flow.
+ */
+export function flowOf(target: string): string {
+    const invite = /^\/invite\/([A-Za-z0-9]{8,10})$/.exec(target)?.[1]
+    return `?${new URLSearchParams(invite ? { invite } : { next: target })}`
 }
 
 /**

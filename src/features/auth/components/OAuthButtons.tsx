@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { FormMessage } from '@/components/form/FormMessage'
 import { cn } from '@/lib/utils'
-import { oauthStartUrl } from '../lib/oauth'
+import { flowTarget } from '../lib/paths'
+import { oauthStartUrl, recordOAuthDeparture, type OAuthPage, type ShownOAuthFailure } from '../lib/oauth'
 import { useOAuthProviders } from '../hooks/useOAuthProviders'
 
 /** Google's "G", in its own colours (Google's sign-in branding guidelines). */
@@ -39,18 +42,25 @@ function GoogleMark() {
  * sent it cannot be followed; a limit on the form does not disable it, since
  * Google does not use those limits.
  *
- * @param next where to land afterwards (the page's `?next=`)
+ * Following it notes `page` and the flow (`?next` / `?invite`) in the tab, so
+ * coming back without signing in returns here, and signing in goes on with the
+ * flow (G3, G7). The API is also told where to land, for a tab that lost the
+ * note. Coming back with a failure, the page passes it as `failure`, said
+ * just above the button.
  */
 export function OAuthButtons({
-    next,
+    page,
+    failure,
     disabled = false,
     children
 }: {
-    next?: string | null
+    page: OAuthPage
+    failure?: ShownOAuthFailure
     disabled?: boolean
     children?: ReactNode
 }) {
     const { t } = useTranslation('auth')
+    const { search } = useLocation()
     const providers = useOAuthProviders()
     const google = providers.includes('google')
     if (!google && !children) return null
@@ -63,6 +73,7 @@ export function OAuthButtons({
                 <span className='h-px flex-1 bg-border' />
             </div>
             {children}
+            {google && failure ? <FormMessage tone='danger'>{t(`oauth.errors.${failure}`)}</FormMessage> : null}
             {google && disabled ? (
                 // While the form is being sent: not a link to follow (an <a> without href is not one).
                 <Button type='button' variant='outline' className='w-full gap-2' disabled>
@@ -71,7 +82,8 @@ export function OAuthButtons({
                 </Button>
             ) : google ? (
                 <a
-                    href={oauthStartUrl('google', next)}
+                    href={oauthStartUrl('google', flowTarget(new URLSearchParams(search)))}
+                    onClick={() => recordOAuthDeparture(page, search)}
                     // Black text, not the blue of `outline`: blue is for the page's main action and links (S-AUTH-05 › Canvas).
                     className={cn(buttonVariants({ variant: 'outline' }), 'w-full gap-2 text-text-primary')}
                 >

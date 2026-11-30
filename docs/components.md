@@ -390,7 +390,7 @@ errors never go to a toast.
 ```
 
 Used by every auth page and by the change-password, delete and restore
-dialogs. `Notice` from `AuthCard.tsx` is left on `/auth/callback` only.
+dialogs.
 
 ### `Combobox`
 
@@ -549,8 +549,10 @@ digit typed starts again from an empty row) and `disabled`.
 sign-in and "create an account": the "or" divider, then its `children` (on
 sign-in, the button for the other way in), then "Continue with Google" when
 the API offers it. Nothing at all when there is neither. Google is a link
-(it leaves the app); with `disabled` (sign-in, while its form is being sent)
-it is a disabled button instead.
+(it leaves the app) that notes `page` (`sign-in` or `register`) and the flow
+first, so a failed return comes back there; `failure` is said just above it
+(S-AUTH-05 › G3). With `disabled` (while the page's form is being sent) it is
+a disabled button instead.
 
 ## Modals
 

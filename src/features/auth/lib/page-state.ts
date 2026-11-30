@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom'
+import { isShownOAuthFailure, type ShownOAuthFailure } from './oauth'
 
 /** The page that sent the sign-in code: "Back" returns there (S-AUTH-02). */
 export type CodeFrom = 'register' | 'login'
@@ -18,6 +19,8 @@ export interface AuthPageState {
     from?: CodeFrom
     /** Signed in with Google just now: "complete your account" says so (S-AUTH-05 `from-google`). */
     via?: 'google'
+    /** Back from Google without signing in: why, said above the Google button (S-AUTH-05 › G3). */
+    oauthFailure?: ShownOAuthFailure
 }
 
 /** The state for `navigate(path, { state })` or `<Link state>`. */
@@ -31,6 +34,7 @@ export function useAuthPageState(): AuthPageState {
     return {
         email: typeof state?.email === 'string' ? state.email : undefined,
         from: state?.from === 'register' || state?.from === 'login' ? state.from : undefined,
-        via: state?.via === 'google' ? 'google' : undefined
+        via: state?.via === 'google' ? 'google' : undefined,
+        oauthFailure: isShownOAuthFailure(state?.oauthFailure) ? state.oauthFailure : undefined
     }
 }

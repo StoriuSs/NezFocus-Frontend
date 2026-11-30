@@ -1,7 +1,14 @@
 import api from '@/lib/api'
 import type { ApiEnvelope } from '@/lib/api-types'
 import { currentLanguage } from '@/i18n'
-import type { AccountCompletion, AuthOptions, EmailCodeSignIn, SessionList, TokenResponse } from '@/features/auth/types'
+import type {
+    AccountCompletion,
+    AuthOptions,
+    EmailCodeSignIn,
+    SessionList,
+    SignInMethods,
+    TokenResponse
+} from '@/features/auth/types'
 import { untilSignedOut } from '@/features/auth/lib/sign-out-in-flight'
 import { withCookieLock } from '@/features/auth/lib/cookie-lock'
 
@@ -107,6 +114,12 @@ export const authApi = {
     /** The signed-in devices: this one first, then by latest use (D-75). */
     async sessions(): Promise<SessionList> {
         const response = await api.get<ApiEnvelope<SessionList>>('/auth/sessions')
+        return response.data.data
+    },
+
+    /** How the signed-in account signs in: Settings › Account shows a linked Google (D-261). */
+    async signInMethods(): Promise<SignInMethods> {
+        const response = await api.get<ApiEnvelope<SignInMethods>>('/auth/sign-in-methods')
         return response.data.data
     },
 

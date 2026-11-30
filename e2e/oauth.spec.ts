@@ -37,3 +37,29 @@ test('"Continue with Google" goes through the API to Google, remembering where i
     expect(redirect.headers()['set-cookie']).toMatch(/oauth_state=.*HttpOnly/i)
     expect(problems).toEqual([])
 })
+
+test('coming back from Google without signing in returns to the page it left, with its invite and the reason (G3)', async ({
+    page
+}) => {
+    const problems = await watchForProblems(page)
+    // Google itself cannot be driven here: the API's answer is the way back, with a failure.
+    await page.route(`${apiUrl}/auth/google**`, (route) =>
+        route.fulfill({
+            status: 302,
+            headers: { location: new URL('/auth/callback?error=email_unverified', page.url()).href }
+        })
+    )
+    await page.goto('/register?invite=ABCD1234')
+    const google = page.getByRole('link', { name: 'Continue with Google' })
+    await expect(google).toHaveAttribute('href', `${apiUrl}/auth/google?redirect=%2Finvite%2FABCD1234`, {
+        timeout: 15_000
+    })
+
+    await google.click()
+
+    await page.waitForURL(/\/register\?invite=ABCD1234$/)
+    await expect(
+        page.getByText("Google hasn't verified this Google account's email, so it can't be used on NezFocus.")
+    ).toBeVisible()
+    expect(problems).toEqual([])
+})

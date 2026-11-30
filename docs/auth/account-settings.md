@@ -30,17 +30,18 @@ cards.
 | Group | Row | What it does |
 |---|---|---|
 | **Sign-in** | **Email** | The account's address, read only: "Codes are sent to this address." |
-| | **Password** | A hint: "Sign in with a code or your password. Your password also confirms important actions." On the right, a small outline **Change password** button opens the change-password dialog |
+| | **Google** | Only when the account is linked to Google (S-AUTH-05 › G6, D-261): "Linked", "Sign in with the Continue with Google button." No way to unlink. Read from `GET /auth/sign-in-methods` (`useSignInMethods`); still shown when the server no longer offers Google |
+| | **Password** | A hint: "Sign in with a code or your password. Your password also confirms important actions.", or with Google linked "Sign in with a code, your password or Google. …". On the right, a small outline **Change password** button opens the change-password dialog |
 | **Sessions** | one per device | Every signed-in device, this one first. Sign out any other one, or all of them at once |
 | **Delete account** | no rows | What deleting means, and a small red **Delete account** button that opens the confirm dialog |
 
 Every account has a password (D-130): it is chosen on "complete your account"
 ([pages-and-flows.md](./pages-and-flows.md#complete-your-account)), whether
 the account was made with an emailed code or with Google. So the page offers
-the password change straight away, without asking the API how the account
-signs in. The "Set a password" section for accounts made with Google
-(`SetPasswordSettings`, `GET /auth/sign-in-methods`, `POST /auth/password/code`,
-`POST /auth/password`) is gone.
+the password change straight away. It asks the API how the account signs in
+(`GET /auth/sign-in-methods`) only for the Google row. The "Set a password"
+section for accounts made with Google (`SetPasswordSettings`,
+`POST /auth/password/code`, `POST /auth/password`) is gone.
 
 The old "Sign out everywhere" section is gone too, with `POST /auth/logout-all`:
 it ended this session as well. "Sign out the other devices" in
