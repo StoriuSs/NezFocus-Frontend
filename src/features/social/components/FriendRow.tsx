@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EllipsisVertical, MessageCircle, Phone, Video } from 'lucide-react'
 import '@/i18n/social'
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { IconButton } from '@/components/ui/icon-button'
 import { PresenceDot } from '@/components/ui/presence-dot'
-import { WithTooltip } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger, WithTooltip } from '@/components/ui/tooltip'
 import { moveFocusInList } from '@/lib/arrow-focus'
 import { ProfileTrigger } from '@/features/users'
 import { activityShown } from '../lib/activity-line'
@@ -132,9 +133,7 @@ function SecondLine({ entry }: { entry: Relationship }) {
     const { t } = useTranslation('social')
     if (entry.type === 'incoming' || entry.type === 'outgoing') {
         return entry.note ? (
-            <span className='truncate text-label text-text-secondary' title={entry.note}>
-                {t('friends.note', { note: entry.note })}
-            </span>
+            <NoteLine note={entry.note} />
         ) : (
             <span className='truncate text-label text-text-tertiary'>{t('friends.noNote')}</span>
         )
@@ -152,6 +151,45 @@ function SecondLine({ entry }: { entry: Relationship }) {
             shown={activityShown(entry.presence, true)}
             fallback={words}
         />
+    )
+}
+
+/** Inline, used once (Social CSS budget). */
+const NOTE_TIP = { maxWidth: 380 } as const
+
+/**
+ * A request's note on one line (DM-EDGE long-pending): cut, it shows whole in a
+ * Tooltip 380 wide on hover of the line or while the row has the focus (its
+ * buttons), as the activity line does; a note that fits shows none.
+ */
+function NoteLine({ note }: { note: string }) {
+    const { t } = useTranslation('social')
+    const line = useRef<HTMLSpanElement>(null)
+    const [open, setOpen] = useState(false)
+    const cut = () => Boolean(line.current && line.current.scrollWidth > line.current.clientWidth)
+
+    useEffect(() => {
+        const row = line.current?.closest('li')
+        if (!row) return
+        const show = () => setOpen(cut())
+        const hide = () => setOpen(false)
+        row.addEventListener('focusin', show)
+        row.addEventListener('focusout', hide)
+        return () => {
+            row.removeEventListener('focusin', show)
+            row.removeEventListener('focusout', hide)
+        }
+    }, [])
+
+    return (
+        <Tooltip open={open} onOpenChange={(next) => setOpen(next && cut())}>
+            <TooltipTrigger asChild>
+                <span ref={line} className='truncate text-label text-text-secondary'>
+                    {t('friends.note', { note })}
+                </span>
+            </TooltipTrigger>
+            <TooltipContent style={NOTE_TIP}>{t('friends.note', { note })}</TooltipContent>
+        </Tooltip>
     )
 }
 

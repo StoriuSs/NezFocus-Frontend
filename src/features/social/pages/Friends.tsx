@@ -35,6 +35,8 @@ import '../social.css'
 /** The mascot moves wherever it shows: an empty Friends page holds nothing else. */
 const ALWAYS = '(min-width: 0px)'
 
+const CONTENT_BOX = { boxSizing: 'content-box' } as const
+
 /**
  * The Friends page (09 S-DM-02, REQ-SOCIAL-02): four tabs (`?tab=`, changed
  * in place, D-248), a search over the tab shown, the rows of each group, and
@@ -121,7 +123,8 @@ export default function Friends() {
                     {t('friends.emptyPage.body')}
                 </EmptyState>
             ) : list && counts ? (
-                <div className='flex w-full max-w-[720px] flex-col gap-4 px-6 py-6 lg:px-8'>
+                // 720 of content, the padding outside it (frame S-DM-02); inline, used once (Social CSS budget).
+                <div className='flex max-w-[720px] flex-col gap-4 px-6 py-6 lg:px-8' style={CONTENT_BOX}>
                     <Tabs
                         id='friends'
                         aria-label={t('friends.tabsLabel')}

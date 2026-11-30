@@ -135,6 +135,35 @@ describe('Trang Bạn bè (S-DM-02)', () => {
         expect(within(rowOf('Dũng')).getByRole('button', { name: 'Hủy lời mời' })).toBeInTheDocument()
     })
 
+    it('shows a cut note whole in a Tooltip 380 wide, on hover of the note or while its row has the focus (DM-EDGE long-pending)', async () => {
+        const long =
+            'Chào An, mình là Vy học cùng lớp Giải tích 2 thầy Hùng chiều thứ năm. Mình thấy bạn hay chia sẻ đề cũ trong nhóm, cho mình kết bạn để ôn cùng nhé!!'
+        socialApi.fetchRelationships.mockResolvedValue([...LIST, other('incoming', 'vy', 'Vy', { note: long })])
+        renderFriends()
+
+        const line = await screen.findByText(`“${long}”`)
+        Object.defineProperties(line, {
+            clientWidth: { value: 350, configurable: true },
+            scrollWidth: { value: 980, configurable: true }
+        })
+        await userEvent.hover(line)
+        const tip = await screen.findByRole('tooltip')
+        expect(tip).toHaveTextContent(long)
+        expect(tip.closest('[data-side]')).toHaveStyle({ maxWidth: '380px' })
+        await userEvent.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+
+        act(() => within(rowOf('Vy')).getByRole('button', { name: 'Chấp nhận' }).focus())
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(long)
+        act(() => within(rowOf('Vy')).getByRole('button', { name: 'Chấp nhận' }).blur())
+        await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
+
+        // A note that fits says it all already: no Tooltip repeating it.
+        await userEvent.hover(screen.getByText('“Mình là Giang lớp K22, xin vào nhóm ôn cùng nhé”'))
+        await new Promise((done) => setTimeout(done, 700))
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    })
+
     it('lists on Online the friends not offline in order, with their presence in words; All adds the offline ones', async () => {
         renderFriends({ at: '/friends?tab=online' })
 
