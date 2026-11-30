@@ -155,6 +155,13 @@
 // with the upgrade alone: i18next 26, the major the audit asks for, adds
 // about 2.1 kB to the first download, and 27 is bigger still; about 100 B
 // kept for CI. The rest of L1 brings it to 249.50 kB.)
+// From M7 L2 (30/11/2026, D-262) the pages outside the app (the home page for
+// visitors, the Terms and the Privacy Policy) are a feature with a stylesheet
+// of its own (tailwind.public.config.js): "Public CSS" below, 949 B when it
+// began (the home page's columns from 1280, the hero's type from 768, the
+// frames' spacing at 390, 768 and 1440, a screenshot's crop below 768).
+// Their words left the first download with them:
+// Initial JS 249.21 kB, Initial CSS 9.78 kB.
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -196,6 +203,7 @@ const notificationsCss = chunkCss('NotificationStyles')
 const voiceCss = chunkCss('VoiceStyles')
 const studyCss = chunkCss('StudyStyles')
 const socialCss = chunkCss('SocialStyles')
+const publicCss = chunkCss('PublicStyles')
 
 // A lazy chunk's script, by the name Vite gives it (VoiceRoomView-<hash>.js).
 const chunkJs = (chunk) => {
@@ -250,7 +258,8 @@ for (const [name, paths] of [
     ['notifications', notificationsCss],
     ['voice', voiceCss],
     ['study', studyCss],
-    ['social', socialCss]
+    ['social', socialCss],
+    ['public', publicCss]
 ]) {
     const shared = [...classesIn(paths)].filter((one) => mainClasses.has(one))
     if (shared.length)
@@ -268,5 +277,6 @@ export default [
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
     { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '218.98 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
-    { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' }
+    { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' },
+    { name: 'Public CSS (gzip)', path: publicCss, gzip: true, limit: '952 B' }
 ]
