@@ -5,7 +5,7 @@ Every setting this repository reads, where it is read, and **when**. The
 production container **starts**, not when the app is built, which is the
 opposite of what Vite does by default.
 
-One setting is required (`VITE_API_URL`). Everything else is optional.
+Two settings are required (`VITE_API_URL`, `SITE_URL`). Everything else is optional.
 
 - [The files](#the-files)
 - [Build, container start, or tooling?](#build-container-start-or-tooling)
@@ -54,7 +54,7 @@ So in production:
   settings and the image holds none.
 - **Changing a setting needs `./deploy.sh` (or a container restart), not a
   new image.**
-- **A missing `VITE_API_URL` stops the container**, naming it. A site that
+- **A missing `VITE_API_URL` or `SITE_URL` stops the container**, naming it. A site that
   loads and cannot reach its API is a worse failure than one that does not
   start.
 - The **Content-Security-Policy is filled in at the same moment**, from the
@@ -89,6 +89,7 @@ In development they come from `.env.development` instead.
 | Variable | Required | Read by | What it is |
 | --- | --- | --- | --- |
 | `VITE_API_URL` | **yes** | `src/config/env.ts` (via `/config.js`); checked by `nginx/40-runtime-config.sh`, `deploy.sh` and compose | The API base **including the version prefix**: `https://api.example.com/api/v1`. Development: `http://localhost:8888/api/v1`. A trailing `/` is dropped |
+| `SITE_URL` | **yes** | `nginx/40-runtime-config.sh`, which writes it into `index.html`'s link-preview tags (`og:image`, `og:url`) as nginx serves the page (`sub_filter`, D-262); checked there, by `deploy.sh` and compose | Where people open the app: `https://example.com`. Only its origin is kept, so a trailing `/` or a path does no harm. A shared link's preview (Messenger, Facebook…) needs the image by whole address, which the image built once for every environment cannot hold. Development: the dev server's own address, written by Vite (`vite.config.ts`) |
 | `VITE_SENTRY_DSN` | no | `src/config/env.ts` (via `/config.js`); its host goes into the CSP | A Sentry project's DSN. Empty: error tracking is off, and the browser never downloads the SDK. Set: the SDK is loaded as its own chunk before the first render. It is public by design: it can only send events. See [error-tracking.md](./error-tracking.md) |
 | `VITE_SENTRY_RELEASE` | no — **don't set it** | `src/config/env.ts` (via `/config.js`) | The release errors are filed under. `docker-compose.prod.yaml` sets it from `APP_TAG`, the commit `deploy.sh` deploys, both for the running container and as a build arg (below) |
 
@@ -165,13 +166,13 @@ so they are checked at each:
 1. **`pnpm dev`** refuses to start when one is missing or invalid, naming it
    (`vite.config.ts`). `vite build` checks nothing: a production build has no
    settings to check.
-2. **`docker compose`** stops at once without `VITE_API_URL`
+2. **`docker compose`** stops at once without `VITE_API_URL` or `SITE_URL`
    (`${VITE_API_URL:?…}` in `docker-compose.prod.yaml`).
-3. **`deploy.sh`** checks that `VITE_API_URL` is set in `.env.production`
+3. **`deploy.sh`** checks that `VITE_API_URL` and `SITE_URL` are set in `.env.production`
    *before* it changes anything. It also warns about keys nothing reads
    (usually a typo), keys set twice, and values with an unquoted `$`.
 4. **The container's start-up script** (`nginx/40-runtime-config.sh`) refuses
-   to start without `VITE_API_URL`, with a value containing quotes, spaces or
+   to start without `VITE_API_URL` or `SITE_URL`, with a value containing quotes, spaces or
    backslashes, with an address that is not an `http(s)://` URL, or with a
    `VITE_SENTRY_DSN` that is not a DSN (`https://<key>@<host>/<project>`) or
    is still the template's placeholder. The browser would refuse such a value

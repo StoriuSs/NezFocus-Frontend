@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <!-- The app tile (DESIGN.md › Logo): SVG where supported, PNG otherwise, 180 for iOS. -->
@@ -7,7 +7,25 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>%SITE_NAME%</title>
+    <title>%SITE_NAME% — Học nhóm theo một nhịp chung</title>
+    <!--
+      What a search engine or a shared link shows, for every address but an
+      invite link (REQ-PUB-01, D-123, 12 › og-image). Here, not drawn by the
+      app: crawlers do not run its script. The image's address must be whole:
+      the container writes this site's own address in when it starts
+      (D-262); <html lang> follows the reader's language once the app runs.
+    -->
+    <meta name="description" content="Phòng học nhóm cho sinh viên: học cùng bạn bè, theo một nhịp chung." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%SITE_NAME%" />
+    <meta property="og:title" content="%SITE_NAME% — Học nhóm theo một nhịp chung" />
+    <meta property="og:description" content="Phòng học nhóm cho sinh viên: học cùng bạn bè, theo một nhịp chung." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Không học một mình: một phòng học NezFocus đang Tập trung, còn 18:42" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!--
       Applies the saved theme before anything paints. React renders only after
       the app has started, so without this a dark-mode user saw a white page
@@ -26,6 +44,11 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 12 › E9: without JavaScript there is nothing else to see. -->
+    <noscript>
+      <p lang="vi">Bật JavaScript để dùng NezFocus.</p>
+      <p lang="en">Turn on JavaScript to use NezFocus.</p>
+    </noscript>
     <!--
       This deployment's settings (the API address, error tracking).
       In production the container writes it at start, so one image runs

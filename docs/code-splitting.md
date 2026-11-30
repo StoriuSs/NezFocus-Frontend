@@ -263,6 +263,15 @@ as `voice.css` comes with the dock (D-249). The column's words are in
 `common` (`shell.messages`), in the first download with the rest of the
 shell's words.
 
+The pages outside the app (M7 L2, D-262) are the `public` feature: the home
+page for visitors at `/`, the Terms and the Privacy Policy, three lazy
+routes (`features/public/routes.tsx`), with their words (`public`, added by
+`src/i18n/public.ts`) and one stylesheet, `public.css` (`PublicStyles-<hash>.css`,
+"Public CSS"). `/` decides in the router's own chunk: someone signed in is
+sent to `/study` without fetching the home page. Its screenshots are WebP
+files of their own (`src/assets/landing/`), the hero's fetched first, the
+others as they come near.
+
 The pins panel (S-CHAT-02) is in the same chunk: `index.ts` exports
 `PinsPanel` as `lazy(() => import('./components/ChannelChat').then((chat) =>
 ({ default: chat.PinsPanel })))`, and `ChannelChat.tsx` re-exports it, so it

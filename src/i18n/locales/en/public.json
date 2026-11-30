@@ -1,0 +1,67 @@
+{
+  "bar": {
+    "signIn": "Sign in",
+    "register": "Create account",
+    "open": "Open NezFocus",
+    "switchLanguage": "Switch to Tiếng Việt",
+    "lightTheme": "Light theme",
+    "darkTheme": "Dark theme"
+  },
+  "footer": {
+    "label": "Footer",
+    "byline": "A study project by Phạm Trung Hiếu.",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "contact": "Contact"
+  },
+  "skip": "Skip to content",
+  "legal": {
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy"
+  },
+  "landing": {
+    "tab": "NezFocus — Group study on one shared rhythm",
+    "description": "NezFocus is a group study space for students: channel chat, voice study rooms and one Pomodoro timer the whole room shares.",
+    "free": "Free. All you need is an email.",
+    "timer": "Everyone focuses together and takes breaks together. Switch to a chat or another tab and you still see how long until the break.",
+    "counted": "Only focus time counts. 15 minutes a day keeps your streak going; look back by week or month.",
+    "tasks": "Assign a task to several people, set a due date and a reminder. Your to-do page collects tasks from every server.",
+    "also": {
+      "title": "Also included",
+      "channels": {
+        "title": "Channel chat",
+        "detail": "Public and private channels, replies, pins"
+      },
+      "voice": {
+        "title": "Voice & video",
+        "detail": "Voice rooms for the whole group"
+      },
+      "screen": {
+        "title": "Screen sharing",
+        "detail": "Work through a problem together"
+      },
+      "dm": {
+        "title": "Direct messages & calls",
+        "detail": "Message and call your friends"
+      },
+      "solo": {
+        "title": "Study solo",
+        "detail": "Still counted, streak still kept"
+      },
+      "languages": {
+        "title": "Vietnamese & English",
+        "detail": "Switch any time"
+      }
+    },
+    "cta": {
+      "title": "Bring your group",
+      "detail": "Create a server from the Study Server template, share an invite link, start your first session."
+    },
+    "shot": {
+      "room": "Screenshot: a study room in Focus, 9 people around the rhythm ring, 18 minutes 42 seconds left",
+      "chat": "Screenshot: the hoi-dap channel, the bar under the channel list showing Focus with 18:42 left",
+      "stats": "Screenshot: the Stats page, 45 minutes today, a 6-day streak",
+      "tasks": "Screenshot: the to-do page"
+    }
+  }
+}

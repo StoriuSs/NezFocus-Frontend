@@ -10,10 +10,11 @@ const extract = defaultExtractor({ tailwindConfig: { separator: ':', prefix: '' 
 /**
  * The features whose classes are a stylesheet of their own, loaded with
  * their lazy chunk: the chat (M2 L4a), tasks (D-193), the inbox (M3 L6b),
- * voice rooms (M4 L3a), study (M5 L5a) and the Friends page (M6 L6).
+ * voice rooms (M4 L3a), study (M5 L5a), the Friends page (M6 L6) and the pages outside the
+ * app (M7 L2, D-262).
  * tailwind.config.js leaves the same folders out.
  */
-export const SPLIT_FEATURES = ['messaging', 'tasks', 'notifications', 'voice', 'study', 'social']
+export const SPLIT_FEATURES = ['messaging', 'tasks', 'notifications', 'voice', 'study', 'social', 'public']
 const SPLIT = SPLIT_FEATURES.map((feature) => join('src', 'features', feature))
 
 /** Every .ts / .tsx file under `dir`, the split features left out: the main stylesheet's files. */

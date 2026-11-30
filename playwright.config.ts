@@ -29,6 +29,8 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
+            // The landing page's screenshots are not a test: only when asked (e2e/landing-shots.spec.ts).
+            testIgnore: process.env.LANDING_SHOTS ? [] : ['landing-shots.spec.ts'],
             use: {
                 ...devices['Desktop Chrome'],
                 launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] }
@@ -37,7 +39,7 @@ export default defineConfig({
         {
             name: 'firefox',
             // Study sessions and calls need people in a LiveKit room, which Firefox's fake devices do not reach in Docker (M4 A3).
-            testIgnore: ['study.spec.ts', 'social.spec.ts'],
+            testIgnore: ['study.spec.ts', 'social.spec.ts', 'landing-shots.spec.ts'],
             use: {
                 ...devices['Desktop Firefox'],
                 launchOptions: {

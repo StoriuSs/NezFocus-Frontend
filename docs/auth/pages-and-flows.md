@@ -589,10 +589,10 @@ on the way out ([session.md](./session.md#signing-out-step-by-step)).
 
 ## The terms and the privacy policy
 
-[Legal.tsx](../../src/pages/Legal.tsx), at `/terms` and `/privacy` (S-PUB-02,
+[Legal.tsx](../../src/features/public/pages/Legal.tsx), at `/terms` and `/privacy` (S-PUB-02,
 D-127). Public: no guard, outside the AuthShell and the AppShell, so they open
 the same for a visitor and for someone signed in. One column of text in the
-language on screen, read from `src/pages/legal/content/<vi|en>/<terms|privacy>.md`
+language on screen, read from `src/features/public/content/<vi|en>/<terms|privacy>.md`
 by [simple-markdown.ts](../../src/lib/simple-markdown.ts), a small Markdown
 subset turned into React elements (never `innerHTML`). The bar on top offers a
 visitor the language, the theme and the way in; someone signed in sees only

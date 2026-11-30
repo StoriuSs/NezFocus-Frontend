@@ -235,7 +235,7 @@ pull_image() { # ref
 # they are checked here before anything is touched.
 check_app_settings() {
 	local key missing=()
-	for key in VITE_API_URL; do
+	for key in VITE_API_URL SITE_URL; do
 		[[ -n "$(env_value "$key" "")" ]] || missing+=("$key")
 	done
 	(( ${#missing[@]} == 0 )) \

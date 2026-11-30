@@ -1,14 +1,13 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router-dom'
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router-dom'
 
 import { NavigationProgress } from '@/components/NavigationProgress'
 import { PageLoader } from '@/components/PageLoader'
 import { RouteErrorPage } from '@/components/RouteErrorPage'
 import type { ShellHandle } from '@/components/shell/shell-context'
-import { useAuthStore } from '@/features/auth/auth.store'
 import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute'
-import { AUTH_PATHS } from '@/features/auth/lib/paths'
 import { authAppRoutes, authRoutes } from '@/features/auth/routes'
+import { publicRoutes } from '@/features/public/routes'
 import {
     serversChannelRoutes,
     serversInviteRoutes,
@@ -25,7 +24,6 @@ const AppShell = lazy(() => import('@/app/layout/app-shell/AppShell'))
 const Study = lazy(() => import('@/pages/Study'))
 const StudySolo = lazy(() => import('@/pages/StudySolo'))
 const StudyStatsPage = lazy(() => import('@/pages/StudyStatsPage'))
-const Legal = lazy(() => import('@/pages/Legal'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 // Global root: app-wide widgets that sit outside any layout
@@ -38,15 +36,6 @@ function AppRoot() {
             </Suspense>
         </>
     )
-}
-
-/**
- * `/`: the Study page when signed in (D-124), sign-in otherwise. The public
- * home page takes `/` in M7 (D-127); until then a visitor goes to sign in.
- */
-function Home() {
-    const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-    return <Navigate to={isAuthenticated ? '/study' : AUTH_PATHS.signIn} replace />
 }
 
 const column = (name: ShellHandle['column']) => (routes: RouteObject[]) =>
@@ -64,10 +53,9 @@ export const router = createBrowserRouter([
         element: <AppRoot />,
         errorElement: <RouteErrorPage />,
         children: [
-            { path: '/', element: <Home /> },
-            // The public text pages (S-PUB-02, D-127): for everyone, signed in or not.
-            { path: '/terms', element: <Legal document='terms' /> },
-            { path: '/privacy', element: <Legal document='privacy' /> },
+            // The pages outside the app (12): the home page for visitors, the Terms
+            // and the Privacy Policy for everyone, signed in or not.
+            ...publicRoutes,
             // An invite (S-SRV-03): a visitor's page in the AuthShell; signed in, it opens the app.
             { element: <AuthShell />, children: [...authRoutes, ...serversInviteRoutes] },
             {

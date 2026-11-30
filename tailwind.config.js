@@ -56,7 +56,8 @@ export default {
         '!./src/features/notifications/**',
         '!./src/features/voice/**',
         '!./src/features/study/**',
-        '!./src/features/social/**'
+        '!./src/features/social/**',
+        '!./src/features/public/**'
     ],
     // Words of the code read as classes the app never uses: `element.blur()` (useRemovedWhileAway).
     blocklist: ['blur'],

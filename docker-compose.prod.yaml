@@ -40,11 +40,13 @@ services:
       secrets:
         - sentry_auth_token
     # What this deployment talks to. The container writes them into
-    # /config.js when it starts, and refuses to start without VITE_API_URL or
-    # with a malformed value (nginx/40-runtime-config.sh). Changing one needs no rebuild, only
+    # /config.js when it starts, and refuses to start without VITE_API_URL and
+    # SITE_URL or with a malformed value (nginx/40-runtime-config.sh). Changing one needs no rebuild, only
     # ./deploy.sh.
     environment:
       VITE_API_URL: ${VITE_API_URL:?set VITE_API_URL in the env file (docs/deploy.md)}
+      # Where people open the app, for the link-preview image (D-262).
+      SITE_URL: ${SITE_URL:?set SITE_URL in the env file (docs/deploy.md)}
       # Optional; see .env.example.
       VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
       VITE_SENTRY_RELEASE: ${APP_TAG:-}

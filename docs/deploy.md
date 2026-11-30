@@ -36,7 +36,7 @@ old one. The last few stay on the server (3 by default), ready to start again.
    `$`, and in `registry` mode the sourcemap settings (`SENTRY_AUTH_TOKEN`,
    `SENTRY_ORG`, `SENTRY_PROJECT`), which only matter where the image is
    built. The warnings don't stop the deploy. Then **check** that
-   `VITE_API_URL` is set: without it the deploy stops here, before anything
+   `VITE_API_URL` and `SITE_URL` are set: without them the deploy stops here, before anything
    changes. The container checks the values again when it starts.
 3. **Get the image** for the commit: build it, or download it from a registry
    (see [Where images come from](#where-images-come-from)).
@@ -124,10 +124,13 @@ start**, not while building:
    from there (`src/config/env.ts`).
 4. The Content-Security-Policy is finished at the same moment, so it allows
    exactly the API and error-tracking origins this deployment uses.
+5. So is `/tmp/site.conf`: `SITE_URL` goes into `index.html`'s link-preview
+   tags as nginx serves the page (`sub_filter`), since a shared link's preview
+   needs its image by whole address (D-262).
 
 So **one image runs in any environment**, like the backend's. Changing an
 address is `./deploy.sh`, not a rebuild, and the container refuses to start
-when the one required value, `VITE_API_URL`, is missing. `/config.js` is
+when a required value, `VITE_API_URL` or `SITE_URL`, is missing. `/config.js` is
 served with `no-store`, so a browser never reuses the previous deployment's
 addresses. Error tracking's DSN and release travel the same way; only the
 sourcemap upload belongs to the build ([environment.md](./environment.md)).
@@ -163,7 +166,7 @@ The `VITE_*` values stay on the server either way. The image holds no
 addresses: the container reads them when it starts and writes them into
 `/config.js` for the browser, so the image CI published for any commit runs
 in any environment. Changing one is a `./deploy.sh`, not a rebuild, and the
-container refuses to start without the required one (`VITE_API_URL`) —
+container refuses to start without the required ones (`VITE_API_URL`, `SITE_URL`) —
 `deploy.sh` checks it before it touches anything.
 
 Setup on the server, once:

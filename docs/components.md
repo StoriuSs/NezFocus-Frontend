@@ -52,7 +52,8 @@ src/features/auth/components/                      # The auth pages' pieces (Cod
 src/features/servers/components/                   # The servers dialogs, the channel list, invites, server settings
 src/features/servers/components/settings/Pagination.tsx  # The page bar under the members and bans tables
 src/hooks/useDocumentTitle.ts                      # The browser tab's title
-src/pages/Legal.tsx                                # /terms and /privacy, with their own bar
+src/features/public/components/PublicLayout.tsx    # The pages outside the app: their bar, footer and skip link
+src/features/public/components/ProductShot.tsx     # A screenshot in its frame, with what a phone sees of it
 ```
 
 ## Error handling
@@ -185,9 +186,9 @@ picture stays. The WebAssembly is served from this site
 with `'wasm-unsafe-eval'` in `script-src` (`scripts/csp.mjs`): that allows
 WebAssembly, not `eval()`. nginx gzips `application/wasm`.
 
-The legal pages, `/terms` and `/privacy` (`src/pages/Legal.tsx`), are in
-neither layout: one column of text under their own bar, for visitors and
-signed-in people alike.
+The pages outside the app (`src/features/public/`: the home page for
+visitors at `/`, `/terms` and `/privacy`) are in neither layout: their own
+bar and footer (`PublicLayout`), for visitors and signed-in people alike.
 
 **`AppShell`** (`src/app/layout/app-shell/AppShell.tsx`) holds every page
 after sign-in, behind `ProtectedRoute`:

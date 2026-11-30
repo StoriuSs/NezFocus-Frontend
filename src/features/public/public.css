@@ -1,0 +1,10 @@
+/*
+ * The classes of the pages outside the app (tailwind.public.config.js,
+ * D-262): the home page for visitors, the Terms and the Privacy Policy. Only
+ * the utilities the public feature's files use that the main stylesheet
+ * lacks; someone signed in loads them only on the Terms or the Privacy Policy. The base styles and the design
+ * tokens come from src/index.css, loaded first.
+ */
+@config "../../../tailwind.public.config.js";
+
+@tailwind utilities;

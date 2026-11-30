@@ -3,6 +3,8 @@ import { siteConfig } from '@/config/site'
 
 // One tab title for the whole app: the page's part, the session's clock and the unread number, set from different places.
 let page: string | null = null
+/** The page's title is the whole title, the product's name already in it (the home page, 12). */
+let pageWhole = false
 let clock: string | null = null
 let ring: string | null = null
 let count = 0
@@ -10,7 +12,8 @@ let count = 0
 function show() {
     // A call ringing, then the session one is in, take the page's place, on every page (07 S-ROOM-05, X-01, 09 Q12).
     const part = ring ?? clock ?? page
-    const title = part === null ? siteConfig.name : `${part} · ${siteConfig.name}`
+    const whole = part !== null && part === page && pageWhole
+    const title = part === null ? siteConfig.name : whole ? part : `${part} · ${siteConfig.name}`
     document.title = count > 0 ? `(${count > 99 ? '99+' : count}) ${title}` : title
 }
 
@@ -18,17 +21,21 @@ function show() {
  * The browser tab's title while this page is open (X-01): "Create account ·
  * NezFocus". Goes back to the product's name when the page closes. `null`
  * while the page has no title yet (the invite page, before the server's name
- * comes): the product's name alone.
+ * comes): the product's name alone. `whole`: the title as it is, the
+ * product's name already in it ("NezFocus — Học nhóm theo một nhịp chung",
+ * the home page, 12).
  */
-export function useDocumentTitle(title: string | null): void {
+export function useDocumentTitle(title: string | null, { whole = false }: { whole?: boolean } = {}): void {
     useEffect(() => {
         page = title
+        pageWhole = whole
         show()
         return () => {
             page = null
+            pageWhole = false
             show()
         }
-    }, [title])
+    }, [title, whole])
 }
 
 /**

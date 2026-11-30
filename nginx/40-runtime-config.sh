@@ -8,18 +8,21 @@
 # per-environment settings to publish it.
 #
 # nginx's image runs every /docker-entrypoint.d/*.sh before nginx starts, so
-# both files below exist by the time nginx reads its configuration.
+# the files below exist by the time nginx reads its configuration.
 #
 #   /tmp/config.js   served as /config.js (nginx.conf), never cached
 #   /tmp/csp.conf    the Content-Security-Policy, from the build's template
 #                    with this environment's origins filled in
+#   /tmp/site.conf   this site's own address, written into index.html's
+#                    link-preview tags as nginx serves it (D-262)
 #
-# Both go to /tmp: the web root stays read-only to the nginx user, so a flaw in
+# All go to /tmp: the web root stays read-only to the nginx user, so a flaw in
 # the server can't rewrite what it serves.
 set -eu
 
 CONFIG_FILE=/tmp/config.js
 CSP_FILE=/tmp/csp.conf
+SITE_FILE=/tmp/site.conf
 CSP_TEMPLATE=/etc/nginx/csp.conf.template
 
 die() {
@@ -58,6 +61,15 @@ sentry_dsn() { # value
 }
 
 API_URL=$(checked VITE_API_URL "${VITE_API_URL:-}")
+# Where people open the app (https://nezfocus.example): a shared link's
+# preview needs its image by whole address (REQ-PUB-01). Its origin only, so
+# a trailing / or a path written by mistake does not double up; and nothing
+# but a host and a port, since it goes into nginx's configuration as it is
+# (a quote or a `$` there would be read by nginx).
+SITE_URL=$(checked SITE_URL "${SITE_URL:-}")
+SITE_URL=$(origin SITE_URL "$SITE_URL")
+printf '%s' "$SITE_URL" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?$' \
+	|| die "SITE_URL must be an address like https://example.com: $SITE_URL"
 SENTRY_DSN=${VITE_SENTRY_DSN:-}
 [ -z "$SENTRY_DSN" ] || SENTRY_DSN=$(sentry_dsn "$SENTRY_DSN")
 SENTRY_RELEASE=${VITE_SENTRY_RELEASE:-}
@@ -74,6 +86,13 @@ LIVEKIT_URL=${CSP_LIVEKIT_URL:-}
 	[ -z "$SENTRY_RELEASE" ] || printf ',\n  "VITE_SENTRY_RELEASE": "%s"' "$(checked VITE_SENTRY_RELEASE "$SENTRY_RELEASE")"
 	printf '\n}\n'
 } > "$CONFIG_FILE"
+
+# ─── This site's address, in index.html ──────────────────────────────────────
+{
+	echo '# Written at container start by /docker-entrypoint.d/40-runtime-config.sh.'
+	printf "sub_filter '%%SITE_URL%%' '%s';\n" "$SITE_URL"
+	echo 'sub_filter_once off;'
+} > "$SITE_FILE"
 
 # ─── The Content-Security-Policy ─────────────────────────────────────────────
 [ -f "$CSP_TEMPLATE" ] || die "$CSP_TEMPLATE is missing from the image"
@@ -122,4 +141,4 @@ fi
 
 tracking=off
 [ -z "$SENTRY_DSN" ] || tracking="on ($(origin VITE_SENTRY_DSN "$SENTRY_DSN"))"
-echo "runtime-config: API $(origin VITE_API_URL "$API_URL"), error tracking $tracking"
+echo "runtime-config: site $SITE_URL, API $(origin VITE_API_URL "$API_URL"), error tracking $tracking"

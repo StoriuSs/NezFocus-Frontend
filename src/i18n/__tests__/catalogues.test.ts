@@ -7,6 +7,7 @@ import { messagingResources } from '@/i18n/messaging'
 import { voiceResources } from '@/i18n/voice'
 import { studyResources } from '@/i18n/study'
 import { socialResources } from '@/i18n/social'
+import { publicResources } from '@/i18n/public'
 
 /** Every leaf key, dotted and namespaced: { a: { b: 'x' } } in "ns" -> ['ns:a.b']. */
 function keysOf(value: unknown, prefix: string): string[] {
@@ -32,6 +33,7 @@ describe('translation catalogues', () => {
         expect(all({ voice: voiceResources.vi })).toEqual(all({ voice: voiceResources.en }))
         expect(all({ study: studyResources.vi })).toEqual(all({ study: studyResources.en }))
         expect(all({ social: socialResources.vi })).toEqual(all({ social: socialResources.en }))
+        expect(all({ public: publicResources.vi })).toEqual(all({ public: publicResources.en }))
     })
 
     it('adds the settings words to i18n once their pages load', async () => {

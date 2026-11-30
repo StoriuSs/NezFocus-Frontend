@@ -10,6 +10,18 @@ describe('useDocumentTitle (X-01)', () => {
         expect(document.title).toBe('NezFocus')
     })
 
+    it('shows a whole title as it is, the product already in it, and the product alone once it closes (12, the home page)', () => {
+        const { unmount } = renderHook(() =>
+            useDocumentTitle('NezFocus — Học nhóm theo một nhịp chung', { whole: true })
+        )
+        expect(document.title).toBe('NezFocus — Học nhóm theo một nhịp chung')
+        unmount()
+        expect(document.title).toBe('NezFocus')
+        const next = renderHook(() => useDocumentTitle('Sign in'))
+        expect(document.title).toBe('Sign in · NezFocus')
+        next.unmount()
+    })
+
     it('shows the product alone while the page has no title yet, then follows it', () => {
         const { rerender } = renderHook(({ title }: { title: string | null }) => useDocumentTitle(title), {
             initialProps: { title: null as string | null }

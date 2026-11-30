@@ -34,11 +34,24 @@ function validateEnv(): Plugin {
     }
 }
 
-/** Writes the product name (src/config/site.ts) into index.html's <title>. */
+/**
+ * Writes the product name (src/config/site.ts) into index.html. The site's
+ * own address (`%SITE_URL%`, for the Open Graph image a link preview needs in
+ * full) is the dev server's in development; a build leaves it for the
+ * container to fill at start (nginx/40-runtime-config.sh, D-262), so one
+ * image runs anywhere.
+ */
 function siteTitle(): Plugin {
     return {
         name: 'site-title',
-        transformIndexHtml: (html) => html.replaceAll('%SITE_NAME%', siteConfig.name)
+        transformIndexHtml: (html, context) => {
+            const named = html.replaceAll('%SITE_NAME%', siteConfig.name)
+            const server = context.server
+            if (!server) return named
+            // The address it really listens on (another port when 3001 is taken).
+            const local = server.resolvedUrls?.local[0] ?? `http://localhost:${server.config.server.port}/`
+            return named.replaceAll('%SITE_URL%', local.replace(/\/+$/, ''))
+        }
     }
 }
 
@@ -81,7 +94,8 @@ const FEATURE_STYLES: Record<string, RegExp> = {
     NotificationStyles: /\/src\/features\/notifications\/notifications\.css(\?|$)/,
     VoiceStyles: /\/src\/features\/voice\/voice\.css(\?|$)/,
     StudyStyles: /\/src\/features\/study\/study\.css(\?|$)/,
-    SocialStyles: /\/src\/features\/social\/social\.css(\?|$)/
+    SocialStyles: /\/src\/features\/social\/social\.css(\?|$)/,
+    PublicStyles: /\/src\/features\/public\/public\.css(\?|$)/
 }
 
 function chunkOf(id: string): string | undefined {

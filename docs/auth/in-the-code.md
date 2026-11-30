@@ -182,8 +182,8 @@ is no first password to set and no code to delete an account with.
 
 ```
 AppRoot           NavigationProgress, then the page
-├── /             redirect: /study when signed in, /login otherwise
-├── /terms, /privacy   the legal pages, for everyone   (src/pages/Legal.tsx)
+├── /             the home page for visitors; /study when signed in   (src/features/public/routes.tsx)
+├── /terms, /privacy   the legal pages, for everyone   (src/features/public/pages/Legal.tsx)
 ├── AuthShell     logo, an error boundary, the page, the language toggle (and Sign out on /welcome)
 │   ├── authRoutes     the sign-in pages and /welcome  (src/features/auth/routes.tsx)
 │   └── serversInviteRoutes   /invite/:code         (src/features/servers/routes.tsx)

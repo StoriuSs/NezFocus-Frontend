@@ -219,6 +219,12 @@ react-starter/
     │   │                      #   page at a time), hooks/useStatsPeriod.ts (the period on the URL, light),
     │   │                      #   hooks/useStatsView.ts (the numbers as they stand now), hooks/useGridKeys.ts,
     │   │                      #   lib/periods.ts, lib/period-stats.ts, lib/history.ts, lib/day-words.ts
+    │   ├── public/            # The pages outside the app (12, M7 L2, D-262): routes.tsx (`/`: the home
+    │   │                      #   page for visitors, the Study page when signed in; /terms, /privacy),
+    │   │                      #   pages/ (Landing, Legal and its Markdown in content/<vi|en>/),
+    │   │                      #   components/ (PublicLayout: the bar, the footer, the skip link;
+    │   │                      #   ProductShot: a screenshot's frame and its crop below 768), public.css;
+    │   │                      #   no index.ts: no other feature imports it
     │   └── users/             # The profile and the account's settings
     │       ├── api/           # users.api.ts (fetchProfile, removeAvatar),
     │       │                  #   settings.api.ts (fetchSettings, settingsQuery, updateSettings), hooks, keys
@@ -241,7 +247,7 @@ react-starter/
     │                          #   useRefuseFileDrops (files dropped where nothing takes them do nothing; run by the AppShell)
     ├── i18n/                  # i18next setup and the translation catalogues (settings.ts, deletion.ts, servers.ts: words loaded with their pages)
     ├── lib/                   # Shared, feature-free: the API client, and friends
-    ├── pages/                 # Pages that belong to no feature: Study, StudySolo, StudyStatsPage, Legal, NotFound
+    ├── pages/                 # Pages that belong to no feature: Study, StudySolo, StudyStatsPage, NotFound
     ├── styles/fonts.css       # The self-hosted fonts
     ├── test/                  # Vitest setup
     ├── main.tsx               # Entry point
@@ -273,9 +279,9 @@ provider: the theme is a small Zustand store
 `router.tsx` assembles the route tree with `createBrowserRouter` from each
 feature's own `routes.tsx`, so adding a feature does not mean editing one
 central list of every route in the application. Its `AppRoot` holds what
-sits outside any layout: the navigation progress bar. `/` redirects: to
-`/study` when signed in, to `/login` otherwise. `/terms` and `/privacy` sit
-outside both layouts, for everyone.
+sits outside any layout: the navigation progress bar. `/` is the home page
+for visitors, and the Study page for someone signed in (`features/public/routes.tsx`).
+`/`, `/terms` and `/privacy` sit outside both layouts, for everyone.
 
 Two layouts, each lazy, each with the page's error boundary and Suspense
 boundary around its outlet:
@@ -372,8 +378,9 @@ Shared and feature-free.
 ### `src/pages/`
 
 Only pages that belong to no feature: `Study` (the app's home after
-sign-in), `Legal` (`/terms` and `/privacy`, from the Markdown in
-`pages/legal/content/<vi|en>/`), `NotFound`.
+sign-in), `NotFound`. The pages outside the app (the home page for
+visitors, `/terms`, `/privacy`) are the `public` feature (D-262): they
+have components of their own (the bar, the footer, a screenshot's frame).
 Anything with its own data or components belongs in `features/`.
 
 ## Adding a page
@@ -458,7 +465,8 @@ Habits worth keeping:
   a feature. Needing
   many is the first sign the boundary is in the wrong place — either the thing
   belongs in `lib/` or `components/`, or the two features are really one.
-  Features import one way (`users ← auth ← servers`, `auth ← realtime`:
+  Features import one way (`users ← auth ← servers`, `auth ← public`: the
+  pages outside the app ask whether someone is signed in, `auth ← realtime`:
   a socket whose session ended asks the auth store, and
   `users, realtime ← messaging ← servers`: the channel page shows the chat,
   which hears the socket through `onRealtimeEvent`, realtime knowing no

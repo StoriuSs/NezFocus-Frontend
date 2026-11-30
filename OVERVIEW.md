@@ -90,7 +90,7 @@ flowchart TB
     App --> Toast["Toaster<br/>notifications"]
 
     RP --> Root["AppRoot<br/>progress bar"]
-    Root --> Home["/<br/>→ /study or /login"]
+    Root --> Home["/<br/>home page for visitors, → /study when signed in"]
     Root --> Legal["/terms, /privacy<br/>for everyone"]
     Root --> Auth["AuthShell<br/>logo · ErrorBoundary · language toggle"]
     Auth --> Guest["visitor-only routes<br/>GuestOnlyRoute → Sign in, Create account, Enter the code, …"]

@@ -26,9 +26,11 @@ headers() { docker exec "$NAME" wget -S -q -O /dev/null "$BASE$1" 2>&1 || true; 
 # The setting a server would give it: the image holds no addresses, and
 # refuses to start without this (nginx/40-runtime-config.sh).
 API_URL=https://api.smoke.example/api/v1
+SITE_URL=https://smoke.example
 DSN=https://publickey@o1.ingest.smoke.example/2
 docker run -d --name "$NAME" \
 	-e VITE_API_URL="$API_URL" \
+	-e SITE_URL="$SITE_URL" \
 	-e VITE_SENTRY_DSN="$DSN" \
 	"$IMAGE" >/dev/null
 
@@ -44,6 +46,13 @@ headers / | grep -qi 'Content-Security-Policy:' || fail "/ has no Content-Securi
 deep=$(docker exec "$NAME" wget -q -O - "$BASE/some/deep/link" 2>/dev/null) || fail "a deep link did not answer 200"
 grep -q '<div id="root">' <<<"$deep" || fail "a deep link did not get index.html"
 headers /some/deep/link | grep -qi 'Content-Security-Policy:' || fail "a deep link has no Content-Security-Policy header"
+
+# A shared link's preview names its image by whole address, this site's
+# (D-262): written into index.html as it is served, nothing left unfilled.
+home=$(docker exec "$NAME" wget -q -O - "$BASE/" 2>/dev/null) || fail "/ did not answer 200"
+grep -qF "content=\"$SITE_URL/og-image.png\"" <<<"$home" || fail "index.html does not name the preview image at $SITE_URL"
+grep -qF '%SITE_URL%' <<<"$home" && fail "index.html still holds the %SITE_URL% placeholder"
+docker exec "$NAME" wget -q -O /dev/null "$BASE/og-image.png" 2>/dev/null || fail "/og-image.png is not served"
 
 maps=$(docker exec "$NAME" find /usr/share/nginx/html -name '*.map')
 [ -z "$maps" ] || fail "sourcemaps are served: $maps"
@@ -69,6 +78,7 @@ baked=$(docker exec "$NAME" grep -rl "api.smoke.example" /usr/share/nginx/html |
 # blank page: here, the DSN left at the template's placeholder.
 docker run -d --name "$NAME-bad-dsn" \
 	-e VITE_API_URL="$API_URL" \
+	-e SITE_URL="$SITE_URL" \
 	-e VITE_SENTRY_DSN=https://your-sentry-dsn \
 	"$IMAGE" >/dev/null
 for ((waited_bad = 0; waited_bad < 20; waited_bad += 1)); do

@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import i18n from '@/i18n'
 import { useAuthStore } from '@/features/auth'
 import { expectNoA11yViolations } from '@/test/a11y'
-import Legal from '@/pages/Legal'
+import Legal from '@/features/public/pages/Legal'
 
-function renderPage(document: 'terms' | 'privacy') {
+function renderPage(document: 'terms' | 'privacy', at = '/') {
     render(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[at]}>
             <Legal document={document} />
         </MemoryRouter>
     )
@@ -50,6 +50,16 @@ describe('the legal pages (S-PUB-02)', () => {
         renderPage('terms')
         expect(screen.getByRole('link', { name: 'Mở NezFocus' })).toHaveAttribute('href', '/study')
         expect(screen.queryByRole('button', { name: 'Chuyển sang English' })).toBeNull()
+    })
+
+    it('opens at the section a link names, the page having come after the browser looked (12 › E14)', () => {
+        const scrolled: string[] = []
+        const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+            scrolled.push(this.id)
+        })
+        renderPage('terms', '/terms#4')
+        expect(scrolled).toEqual(['4'])
+        spy.mockRestore()
     })
 
     it('has no critical or serious accessibility problem', async () => {

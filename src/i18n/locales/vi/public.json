@@ -1,0 +1,67 @@
+{
+  "bar": {
+    "signIn": "Đăng nhập",
+    "register": "Tạo tài khoản",
+    "open": "Mở NezFocus",
+    "switchLanguage": "Chuyển sang English",
+    "lightTheme": "Giao diện sáng",
+    "darkTheme": "Giao diện tối"
+  },
+  "footer": {
+    "label": "Chân trang",
+    "byline": "Dự án học tập của Phạm Trung Hiếu.",
+    "terms": "Điều khoản",
+    "privacy": "Quyền riêng tư",
+    "contact": "Liên hệ"
+  },
+  "skip": "Bỏ qua tới nội dung",
+  "legal": {
+    "terms": "Điều khoản sử dụng",
+    "privacy": "Chính sách quyền riêng tư"
+  },
+  "landing": {
+    "tab": "NezFocus — Học nhóm theo một nhịp chung",
+    "description": "NezFocus là phòng học nhóm cho sinh viên: chat theo kênh, phòng học có voice và một đồng hồ Pomodoro chung cho cả phòng.",
+    "free": "Miễn phí. Chỉ cần email.",
+    "timer": "Cả phòng cùng Tập trung, cùng Nghỉ. Sang kênh chat hay tab khác vẫn thấy còn bao lâu tới giờ nghỉ.",
+    "counted": "Chỉ thời gian Tập trung được cộng. Đủ 15 phút một ngày là giữ được chuỗi ngày học; xem lại theo tuần, theo tháng.",
+    "tasks": "Giao một việc cho nhiều người, đặt hạn và nhắc trước. Trang Việc cần làm gom việc của bạn ở mọi server.",
+    "also": {
+      "title": "Còn có",
+      "channels": {
+        "title": "Chat theo kênh",
+        "detail": "Kênh công khai, kênh riêng, trả lời, ghim"
+      },
+      "voice": {
+        "title": "Voice & video",
+        "detail": "Phòng thoại cho cả nhóm"
+      },
+      "screen": {
+        "title": "Chia sẻ màn hình",
+        "detail": "Cùng xem một bài giải"
+      },
+      "dm": {
+        "title": "Tin nhắn riêng & gọi 1-1",
+        "detail": "Nhắn và gọi cho bạn bè"
+      },
+      "solo": {
+        "title": "Học một mình",
+        "detail": "Vẫn tính giờ, vẫn giữ chuỗi"
+      },
+      "languages": {
+        "title": "Tiếng Việt & English",
+        "detail": "Đổi ngôn ngữ bất cứ lúc nào"
+      }
+    },
+    "cta": {
+      "title": "Rủ cả nhóm vào học",
+      "detail": "Tạo server từ mẫu Study Server, gửi link mời, rồi bắt đầu phiên đầu tiên."
+    },
+    "shot": {
+      "room": "Ảnh chụp: phòng học đang Tập trung, 9 người quanh vòng nhịp, còn 18 phút 42 giây",
+      "chat": "Ảnh chụp: kênh hoi-dap, thanh dưới danh sách kênh hiện Tập trung còn 18:42",
+      "stats": "Ảnh chụp: trang Thống kê, 45 phút hôm nay, chuỗi 6 ngày",
+      "tasks": "Ảnh chụp: trang Việc cần làm"
+    }
+  }
+}

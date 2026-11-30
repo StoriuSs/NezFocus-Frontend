@@ -61,10 +61,9 @@ async function signIn(page: Page, password: string) {
 
 test('create an account: the emailed code signs in, then "complete your account" opens the app', async ({ page }) => {
     const problems = await watchForProblems(page)
-    // A visitor at / is sent to sign in (D-127), which links to "Create account".
+    // A visitor at / sees the home page (S-PUB-01, D-123); its hero leads to "Create account".
     await page.goto('/')
-    await page.waitForURL(/\/login$/)
-    await page.getByRole('link', { name: 'Create an account' }).click()
+    await page.getByRole('main').getByRole('link', { name: 'Create account' }).first().click()
     await page.waitForURL(/\/register$/)
 
     // Only the email (D-59): the code goes to it.
@@ -104,6 +103,14 @@ test('create an account: the emailed code signs in, then "complete your account"
     await page.getByRole('button', { name: 'Enter NezFocus' }).click()
     await page.waitForURL(/\/settings\/account$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeVisible()
+
+    // Signed in, / is the app (12 › K1), not the home page for visitors.
+    await page.goto('/')
+    await page.waitForURL(/\/study$/)
+    // Signing out lands on sign in, not on the home page (10 › Đăng xuất, 12 › E15).
+    await page.getByRole('button', { name: /open your menu$/ }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+    await page.waitForURL(/\/login$/)
     expect(problems).toEqual([])
 })
 
