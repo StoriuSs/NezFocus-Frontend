@@ -55,16 +55,20 @@ describe('configuration stays in sync', () => {
                 services: { app: { environment: Record<string, string> } }
             }
         ).services.app.environment
+        // The container's own, not the app's: nginx writes it into og:image (D-262), never into config.js.
+        const containerKeys = ['SITE_URL']
         expect(
-            [...schemaKeys, 'CSP_IMG_SRC', 'CSP_STORAGE_SRC', 'CSP_LIVEKIT_URL'].filter(
+            [...schemaKeys, ...containerKeys, 'CSP_IMG_SRC', 'CSP_STORAGE_SRC', 'CSP_LIVEKIT_URL'].filter(
                 (key) => environment[key] === undefined
             )
         ).toEqual([])
         // `${NAME:?…}`: compose stops with the message rather than starting a
         // container that would refuse to serve anyway.
-        for (const key of requiredKeys) expect(environment[key]).toMatch(new RegExp(`^\\\${${key}:\\?`))
+        for (const key of [...requiredKeys, ...containerKeys]) {
+            expect(environment[key]).toMatch(new RegExp(`^\\\${${key}:\\?`))
+        }
 
         const checked = captures(read('nginx/40-runtime-config.sh'), new RegExp(`checked (${KEY}) `, 'g'))
-        expect([...new Set(checked)].sort()).toEqual([...schemaKeys].sort())
+        expect([...new Set(checked)].sort()).toEqual([...schemaKeys, ...containerKeys].sort())
     })
 })
