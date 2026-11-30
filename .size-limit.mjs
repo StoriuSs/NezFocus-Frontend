@@ -162,6 +162,12 @@
 // frames' spacing at 390, 768 and 1440, a screenshot's crop below 768).
 // Their words left the first download with them:
 // Initial JS 249.21 kB, Initial CSS 9.78 kB.
+// M7 L4a (01/12/2026, D-263): Initial JS raised to 249.94 kB (249.84 kB: the
+// AppShell answering the other tabs whether it is in sight, for the browser's
+// notifications (D-260), a Banner with buttons at its end, and the lazy
+// export of the invitation to turn them on; the invitation itself, its words
+// and the settings save stay out of the first download; about 100 B kept for
+// CI).
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -269,7 +275,7 @@ for (const [name, paths] of [
 }
 
 export default [
-    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '249.82 kB' },
+    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '249.94 kB' },
     { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.99 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
