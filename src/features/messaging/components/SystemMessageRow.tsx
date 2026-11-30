@@ -229,22 +229,21 @@ export const SystemMessageRow = memo(function SystemMessageRow({
                                 {t('system.view')}
                             </button>
                         </>
-                    ) : null}{' '}
-                    {moment('text-label text-text-tertiary')}
+                    ) : null}
+                    {/* "· Gọi lại" in the line before the time, as the pin's "· Xem" (09 S-DM-03 default): the row keeps its height. */}
                     {call && call.outcome !== 'ended' && onCallBack ? (
                         <>
-                            {' '}
-                            <Button
-                                variant='text'
-                                size='sm'
+                            {' · '}
+                            <button
+                                type='button'
                                 onClick={() => onCallBack(call.video)}
-                                // A shade over the hovered row's surface-1, as C-01 `text` is over the page.
-                                className='h-7 px-3 align-middle hover:bg-surface-2'
+                                className='font-semibold text-primary hover:underline'
                             >
                                 {t('system.callBack')}
-                            </Button>
+                            </button>
                         </>
-                    ) : null}
+                    ) : null}{' '}
+                    {moment('text-label text-text-tertiary')}
                 </p>
             )}
         </article>

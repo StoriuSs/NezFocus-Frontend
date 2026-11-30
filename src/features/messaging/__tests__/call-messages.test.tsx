@@ -112,6 +112,17 @@ describe('Gọi lại on a call message (C-10, D-255)', () => {
         await expectNoA11yViolations()
     })
 
+    it('reads "· Gọi lại" right after the words and before the time, in the line as the pin\'s "· Xem" (09 S-DM-03 default)', () => {
+        row(call(BINH, { status: 'missed', endReason: 'no_answer' }), vi.fn())
+        const article = screen.getByRole('article', { name: 'Bình đã gọi · Cuộc gọi nhỡ, 16:45' })
+        const callBack = screen.getByRole('button', { name: 'Gọi lại' })
+        expect(article.querySelector('p')).toHaveTextContent(/^Bình đã gọi · Cuộc gọi nhỡ · Gọi lại 16:45$/)
+        expect(callBack.compareDocumentPosition(article.querySelector('time')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+        // A word of the line, not a button 28 high that makes this row taller than the others.
+        expect(callBack).toHaveClass('font-semibold', 'text-primary')
+        expect(callBack).not.toHaveClass('h-7')
+    })
+
     it('has none on an answered call, nor where no call may start', () => {
         const { unmount } = row(call(AN, { durationSeconds: 90 }), vi.fn())
         expect(screen.queryByRole('button', { name: 'Gọi lại' })).toBeNull()
