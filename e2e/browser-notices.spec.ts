@@ -243,7 +243,7 @@ test('a hidden tab is told of a DM, a mention, a call and its Solo, each once; a
     await expect
         .poll(async () => (await notices(page)).slice(3), { timeout: 20_000 })
         .toMatchObject([
-            { title: 'Focus time is up — short break, 1 minute', body: 'Studying solo · Round 1' },
+            { title: 'Focus time is up — short break, 1 minute', body: 'Study alone · Round 1' },
             { title: 'Break is over — click to keep studying' }
         ])
 
