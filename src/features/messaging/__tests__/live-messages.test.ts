@@ -14,6 +14,7 @@ const { useUploads } = await import('../attachment-tray.store')
 
 const saved = (id: string, channelId = 'hoi-dap'): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId,
     type: 'regular',

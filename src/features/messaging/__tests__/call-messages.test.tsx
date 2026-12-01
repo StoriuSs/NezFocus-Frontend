@@ -15,6 +15,7 @@ const AN = { id: 'an', username: 'an.nguyen', displayName: 'An', avatarUrl: null
 /** A call's message in the DM An ↔ Bình (09 S-DM-03: 16:45 a missed call of Bình's, 16:59 An's of 12 minutes). */
 const call = (caller: typeof BINH, more: Record<string, unknown>, at = '2026-10-18T09:45:00.000Z'): Message => ({
     attachments: [],
+    embeds: [],
     id: `m-${caller.id}-${String(more.status)}`,
     channelId: 'dm-an-binh',
     type: 'system',

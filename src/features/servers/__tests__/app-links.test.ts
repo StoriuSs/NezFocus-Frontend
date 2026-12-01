@@ -7,11 +7,16 @@ const SERVERS: LinkedServer[] = [
         id: 'ot',
         name: 'Ôn thi Giải tích 2',
         channels: [
-            { id: 'hoi-dap', name: 'hoi-dap', type: 'text' },
-            { id: 'phong-hoc', name: 'Phòng học im lặng', type: 'voice' }
+            { id: 'hoi-dap', name: 'hoi-dap', type: 'text', isStudyRoom: false },
+            { id: 'phong-hoc', name: 'Phòng học im lặng', type: 'voice', isStudyRoom: true },
+            { id: 'phong-thoai', name: 'Phòng thoại chung', type: 'voice', isStudyRoom: false }
         ]
     },
-    { id: 'nd', name: 'Nhóm đồ án Mobile', channels: [{ id: 'chung', name: 'chung', type: 'text' }] }
+    {
+        id: 'nd',
+        name: 'Nhóm đồ án Mobile',
+        channels: [{ id: 'chung', name: 'chung', type: 'text', isStudyRoom: false }]
+    }
 ]
 /** Message ids are UUIDs. */
 const M1 = '0195a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b'
@@ -51,7 +56,10 @@ describe('A link in a message, as the chat shows it (REQ-MSG-05, D-48, D-117)', 
     })
 
     it('opens any other page of the app in the app', () => {
-        expect(read('https://nezfocus.app/channels/ot/hoi-dap')).toEqual({ kind: 'page', to: '/channels/ot/hoi-dap' })
+        expect(read('https://nezfocus.app/servers/ot/settings/roles')).toEqual({
+            kind: 'page',
+            to: '/servers/ot/settings/roles'
+        })
         expect(read('https://nezfocus.app/study?tab=stats#top')).toEqual({ kind: 'page', to: '/study?tab=stats#top' })
     })
 
@@ -65,15 +73,47 @@ describe('A link in a message, as the chat shows it (REQ-MSG-05, D-48, D-117)', 
         expect(read('https://nezfocus.app/\\evil.example/x')).toBeNull()
     })
 
+    it("reads a channel or a room as a chip, the server named when another; one not seen as Can't view (D-117)", () => {
+        expect(read(`${ORIGIN}/channels/ot/hoi-dap`)).toEqual({
+            kind: 'channel',
+            to: '/channels/ot/hoi-dap',
+            channel: 'hoi-dap'
+        })
+        expect(read(`${ORIGIN}/channels/ot/phong-hoc`, 'nd')).toEqual({
+            kind: 'channel',
+            to: '/channels/ot/phong-hoc',
+            server: 'Ôn thi Giải tích 2',
+            channel: 'Phòng học im lặng',
+            room: 'study'
+        })
+        expect(read(`${ORIGIN}/channels/ot/phong-thoai`)).toMatchObject({ room: 'voice' })
+        expect(read(`${ORIGIN}/channels/ot/rieng-tu`)).toEqual({ kind: 'hidden', of: 'channel' })
+        expect(read(`${ORIGIN}/channels/la/hoi-dap`)).toEqual({ kind: 'hidden', of: 'channel' })
+    })
+
+    it('reads an invite with the channel it leads to; its card comes under the message (D-117)', () => {
+        expect(read(`${ORIGIN}/invite/abcd1234?channel=hoi-dap`)).toEqual({
+            kind: 'invite',
+            to: '/invite/abcd1234?channel=hoi-dap',
+            code: 'abcd1234',
+            channel: 'hoi-dap'
+        })
+        expect(read(`${ORIGIN}/invite/abcd1234`)).toMatchObject({ channel: null })
+    })
+
     it('reads from the servers only what a link needs, the same text while that stays the same', () => {
         const server = {
             ...SERVERS[0]!,
             memberCount: 13,
-            channels: [{ id: 'hoi-dap', name: 'hoi-dap', type: 'text' as const, permissions: '1' }]
+            channels: [{ id: 'hoi-dap', name: 'hoi-dap', type: 'text' as const, isStudyRoom: false, permissions: '1' }]
         }
         const linked = linkedServers([server])
         expect(JSON.parse(linked)).toEqual([
-            { id: 'ot', name: 'Ôn thi Giải tích 2', channels: [{ id: 'hoi-dap', name: 'hoi-dap', type: 'text' }] }
+            {
+                id: 'ot',
+                name: 'Ôn thi Giải tích 2',
+                channels: [{ id: 'hoi-dap', name: 'hoi-dap', type: 'text', isStudyRoom: false }]
+            }
         ])
         const grown = { ...server, memberCount: 14 }
         expect(linkedServers([grown])).toBe(linked)

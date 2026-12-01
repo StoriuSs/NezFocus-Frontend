@@ -79,6 +79,7 @@ const message = (
     more: Partial<Message> = {}
 ): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

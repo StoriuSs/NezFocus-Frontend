@@ -6,6 +6,7 @@ const tuan = { id: 'tuan', username: 'tuan.le', displayName: 'Tuấn', avatarUrl
 
 const pinned = (id: string): PinnedMessage => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

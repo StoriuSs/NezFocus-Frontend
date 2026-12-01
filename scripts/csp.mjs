@@ -77,11 +77,11 @@ function policy({ api, apiSocket, errorTracking, extraImages, storage, livekit, 
         `script-src ${unique("'self'", "'wasm-unsafe-eval'", ...hashes)}`,
         // Radix and sonner position elements with inline style attributes.
         "style-src 'self' 'unsafe-inline'",
-        // Avatars come from the API (local storage) or from a bucket whose host
-        // is only known per deployment (S3, R2, RustFS): any https source is
-        // allowed, and a bucket served over plain http — local RustFS, say —
-        // must be listed in CSP_IMG_SRC.
-        `img-src ${unique("'self'", 'data:', 'blob:', 'https:', api, ...extraImages)}`,
+        // Pictures come only from NezFocus: the API (local storage) and the
+        // bucket (avatars, icons, files, link previews). Never another site:
+        // a link preview's picture is fetched by the backend (NFR-SEC-04,
+        // D-116, D-260), so no page learns who reads the channel.
+        `img-src ${unique("'self'", 'data:', 'blob:', api, ...storage, ...extraImages)}`,
         "font-src 'self' data:",
         // The socket's origin on its own: an https: source does not cover
         // wss:, and only 'self' stretches to ws/wss (CSP3). The storage: message

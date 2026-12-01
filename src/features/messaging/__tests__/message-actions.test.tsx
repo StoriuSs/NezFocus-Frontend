@@ -47,6 +47,7 @@ const at = (time: string) => {
 }
 const message = (id: string, author: typeof AN, content: string, time: string): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

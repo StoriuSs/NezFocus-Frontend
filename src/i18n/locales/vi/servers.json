@@ -875,5 +875,15 @@
       "loadFailed": "Không tải được báo cáo",
       "retry": "Thử lại"
     }
+  },
+  "inviteEmbed": {
+    "label": "Lời mời tham gia {{server}}",
+    "openServer": "Mở server",
+    "openRoom": "Mở phòng",
+    "alreadyMember": "Bạn đã ở server này",
+    "full": "Bạn đã ở 100 server, mức tối đa.",
+    "banned": "Bạn không thể tham gia {{server}}.",
+    "invalid": "Lời mời không còn hiệu lực",
+    "loading": "Đang tải lời mời"
   }
 }

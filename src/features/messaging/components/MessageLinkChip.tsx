@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Lock, MessageSquare } from 'lucide-react'
+import { LampDesk, Lock, MessageSquare, Volume2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import '@/i18n/messaging'
@@ -19,14 +19,14 @@ export const CHIP =
  * no "#" (S-ROOM-08). A message they cannot see: "Can't view"
  * with no name, and a click says so without leaving the page.
  */
-export function MessageLinkChip({ link }: { link: Exclude<AppLink, { kind: 'page' }> }) {
+export function MessageLinkChip({ link }: { link: Exclude<AppLink, { kind: 'page' } | { kind: 'invite' }> }) {
     const { t } = useTranslation('messaging')
 
     if (link.kind === 'hidden') {
         return (
             <button
                 type='button'
-                onClick={() => toast(t('link.hiddenMessage'))}
+                onClick={() => toast(t(link.of === 'channel' ? 'link.hiddenChannel' : 'link.hiddenMessage'))}
                 className={`${CHIP} text-text-secondary hover:bg-surface-3`}
             >
                 <Lock aria-hidden='true' />
@@ -34,6 +34,8 @@ export function MessageLinkChip({ link }: { link: Exclude<AppLink, { kind: 'page
             </button>
         )
     }
+
+    if (link.kind === 'channel') return <ChannelLinkChip link={link} />
 
     const channel = link.room ? link.channel : `#${link.channel}`
     const name = `${link.server ? `${link.server} › ` : ''}${channel} › ${t('link.message')}`
@@ -53,6 +55,37 @@ export function MessageLinkChip({ link }: { link: Exclude<AppLink, { kind: 'page
                 <span className='min-w-0 truncate'>{channel}</span>
                 {' › '}
                 <span className='shrink-0'>{t('link.message')}</span>
+            </Link>
+        </WithTooltip>
+    )
+}
+
+/**
+ * A link to a channel or a room in a message (D-117, C-10): "#tai-lieu" as a
+ * channel mention is drawn, the server named first when it is another one
+ * (in a DM always); a room with its icon (`lamp-desk` a study room,
+ * `volume-2` a voice room) and no "#". At most 320 wide, the server's name
+ * giving way first, the whole name in a Tooltip. It opens the channel, or a
+ * room's preview page (no joining, D-44), in this tab.
+ */
+function ChannelLinkChip({ link }: { link: Extract<AppLink, { kind: 'channel' }> }) {
+    const channel = link.room ? link.channel : `#${link.channel}`
+    const name = `${link.server ? `${link.server} › ` : ''}${channel}`
+    const RoomIcon = link.room === 'study' ? LampDesk : Volume2
+    return (
+        <WithTooltip label={name}>
+            <Link
+                to={link.to}
+                className={`${CHIP} text-primary transition-colors duration-micro hover:bg-surface-3 hover:text-text-primary`}
+            >
+                {link.room ? <RoomIcon aria-hidden='true' /> : null}
+                {link.server ? (
+                    <>
+                        <span className='min-w-20 shrink-[999] truncate'>{link.server}</span>
+                        {' › '}
+                    </>
+                ) : null}
+                <span className='min-w-0 truncate'>{channel}</span>
             </Link>
         </WithTooltip>
     )

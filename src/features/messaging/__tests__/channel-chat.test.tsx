@@ -39,6 +39,7 @@ const today = (time: string) => {
 }
 const message = (id: string, author: Message['author'], content: string, createdAt: string): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

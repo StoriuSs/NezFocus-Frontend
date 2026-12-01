@@ -39,6 +39,7 @@ const CHI = person('chi', 'Chi')
 const GIANG = person('giang', 'Giang')
 const message = (id: string, author: typeof AN, content: string, extra: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

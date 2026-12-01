@@ -47,6 +47,7 @@ const today = (time: string) => {
 /** Message `n` at 20:0n today. */
 const message = (n: number, author = BINH): Message => ({
     attachments: [],
+    embeds: [],
     id: `m${String(n).padStart(2, '0')}`,
     channelId: 'hoi-dap',
     type: 'regular',

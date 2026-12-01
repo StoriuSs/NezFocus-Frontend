@@ -42,7 +42,7 @@ import {
 } from '@/features/users'
 import { connectActiveCall, useCallYield } from '@/features/voice'
 import { useConnectionBanner, useRealtimeConnection } from '@/features/realtime'
-import { useDmUnread, useMentionTotal } from '@/features/messaging'
+import { connectInviteEmbed, useDmUnread, useMentionTotal } from '@/features/messaging'
 import {
     JoinedSessionCues,
     RoomDock,
@@ -103,6 +103,7 @@ const RoomPip = lazy(() => import('@/features/servers/components/RoomPip'))
 const SoloPip = lazy(() => import('@/features/study/components/pip/SoloPip'))
 // A task's detail on any page with `?task=` (05 Q6, S-TASK-02), loaded the first time one opens.
 const TaskDetailRoute = lazy(() => import('@/features/servers/components/TaskDetailRoute'))
+const InviteEmbed = lazy(() => import('@/features/servers/components/invites/InviteEmbed'))
 
 // Deleting the account (auth) asks the servers feature which servers block it
 // (S-ME-03 `delete-blocked-owner`). Connected here, not in main.tsx: every page
@@ -114,6 +115,8 @@ connectBlockList({ query: relationshipsQuery, path: friendsPath('blocked') })
 // A DM's chat (social) reads links and channel tokens from the servers one is in
 // (D-249), which the social feature cannot import: servers answers, connected here.
 connectChatLinks(useChatLinks)
+// An invite in a message (messaging) is a card that joins (servers, D-117), which messaging cannot import.
+connectInviteEmbed(InviteEmbed)
 // Someone's activity line (social) names the room they are in when one sees it (D-252): servers answers.
 connectRoomLookup(useRoomLookup)
 // Joining a room (voice) while the account is in a call (social) asks first and ends the call (D-255 7):

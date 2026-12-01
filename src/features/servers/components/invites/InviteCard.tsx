@@ -1,4 +1,5 @@
 import '@/i18n/servers'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Hash, LampDesk, Volume2 } from 'lucide-react'
 import { PresenceDot } from '@/components/ui/presence-dot'
@@ -11,9 +12,17 @@ import type { InvitePreview } from '../../types'
  * the channel the link leads to when someone joining may see it (SRV-04: the
  * name only, never who is in a room), with how many are online now (Q15:
  * someone invisible is not counted). On `bg` it is `surface-1`; in a dialog,
- * `surface-2`.
+ * `surface-2`. `footer`: a row at its bottom (the card in a message, C-52).
  */
-export function InviteCard({ preview, inDialog = false }: { preview: InvitePreview; inDialog?: boolean }) {
+export function InviteCard({
+    preview,
+    inDialog = false,
+    footer
+}: {
+    preview: InvitePreview
+    inDialog?: boolean
+    footer?: ReactNode
+}) {
     const { t, i18n } = useTranslation('servers')
     const { server, channel } = preview
     const number = new Intl.NumberFormat(i18n.language === 'vi' ? 'vi-VN' : 'en-US')
@@ -57,6 +66,7 @@ export function InviteCard({ preview, inDialog = false }: { preview: InvitePrevi
                     </span>
                 </p>
             ) : null}
+            {footer}
         </div>
     )
 }

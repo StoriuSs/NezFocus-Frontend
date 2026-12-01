@@ -30,6 +30,7 @@ const KHANH = person('khanh', 'Khánh')
 const AN = person('an', 'An')
 const message = (id: string, author: Message['author'], content: string, more: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'dm-khanh',
     type: 'regular',

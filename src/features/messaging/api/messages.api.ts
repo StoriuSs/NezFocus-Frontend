@@ -36,3 +36,8 @@ export async function editMessage(messageId: string, content: string): Promise<B
 export async function deleteMessage(messageId: string): Promise<void> {
     await api.delete(`/messages/${messageId}`)
 }
+
+/** DELETE /messages/{id}/embeds/{index}: a link preview gone for everyone, its place kept (D-116, D-266). */
+export async function removeEmbed(messageId: string, index: number): Promise<void> {
+    await api.delete(`/messages/${messageId}/embeds/${index}`)
+}

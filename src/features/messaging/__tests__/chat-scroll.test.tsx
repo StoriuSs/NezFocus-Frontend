@@ -19,6 +19,7 @@ const person = { id: 'binh', username: 'binh.tran', displayName: 'Bình', avatar
 /** Message `n`, one a minute from 20:00 the same day, so all share one date line. */
 const message = (n: number, who = person): Message => ({
     attachments: [],
+    embeds: [],
     id: `m${String(n).padStart(3, '0')}`,
     channelId: 'hoi-dap',
     type: 'regular',

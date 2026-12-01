@@ -875,5 +875,15 @@
       "loadFailed": "Couldn't load the reports",
       "retry": "Try again"
     }
+  },
+  "inviteEmbed": {
+    "label": "Invite to join {{server}}",
+    "openServer": "Open server",
+    "openRoom": "Open room",
+    "alreadyMember": "You're already in this server",
+    "full": "You're in 100 servers, the most allowed.",
+    "banned": "You can't join {{server}}.",
+    "invalid": "This invite is no longer valid",
+    "loading": "Loading invite"
   }
 }

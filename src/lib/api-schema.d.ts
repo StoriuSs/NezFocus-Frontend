@@ -971,6 +971,29 @@ export interface paths {
         patch: operations['MessageController_edit_v1']
         trace?: never
     }
+    '/api/v1/messages/{messageId}/embeds/{index}': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        post?: never
+        /**
+         * Take a link preview away for everyone (D-116, L6): one's own message
+         *     unless timed out, anyone's in a server with MANAGE_MESSAGES whatever the
+         *     hierarchy; in a DM only one's own. The card keeps its place (the others
+         *     keep their `index`) and never comes back; told to the channel as
+         *     `message.updated`. One taken away already: done, nothing told.
+         */
+        delete: operations['MessageController_removeEmbed_v1']
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
     '/api/v1/messages/{messageId}/reactions/{emoji}': {
         parameters: {
             query?: never
@@ -2867,6 +2890,34 @@ export interface components {
             /** @description Saves the file under its name, for as long as `url`: `url` itself for a file that is only downloaded. */
             download_url: string
         }
+        EmbedImageResponseDto: {
+            /** @description Reads the picture (WebP) for an hour, like a file's link; a message read again gives a new one. */
+            url: string
+            /** @description Its size as stored (at most 800), to keep its place before it loads (C-52). */
+            width: number
+            height: number
+        }
+        EmbedResponseDto: {
+            /**
+             * @description `large`: a wide picture under the words; `small`: a square one beside them; `text`: none.
+             * @enum {string}
+             */
+            kind: 'small' | 'large' | 'text'
+            /** @description Only on a `large` card: an article's author, a video's channel. */
+            author: string | null
+            /** @description Plain words, at most 300 characters. */
+            description: string | null
+            image: components['schemas']['EmbedImageResponseDto'] | null
+            /** @description Its place among the message's cards, those taken away counted: what `DELETE /messages/{id}/embeds/{index}` names. */
+            index: number
+            /** @description The link it previews, as written in the text. */
+            url: string
+            /** @description `og:site_name`, else the host without `www.`. */
+            site_name: string
+            title: string
+            /** @description A video's page: its picture shows ▶ and opens the page in a new tab (L5). */
+            video: boolean
+        }
         ReactionSummaryResponseDto: {
             emoji: string
             count: number
@@ -2915,6 +2966,8 @@ export interface components {
             edited_at: string | null
             /** @description Its files, in the order sent (REQ-MSG-04): images first is the client's to draw (C-10). */
             attachments: components['schemas']['AttachmentResponseDto'][]
+            /** @description Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116). */
+            embeds: components['schemas']['EmbedResponseDto'][]
             reactions: components['schemas']['ReactionSummaryResponseDto'][]
             id: string
             channel_id: string
@@ -2979,6 +3032,8 @@ export interface components {
             edited_at: string | null
             /** @description Its files, in the order sent (REQ-MSG-04): images first is the client's to draw (C-10). */
             attachments: components['schemas']['AttachmentResponseDto'][]
+            /** @description Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116). */
+            embeds: components['schemas']['EmbedResponseDto'][]
             id: string
             channel_id: string
             /**
@@ -3071,6 +3126,8 @@ export interface components {
             edited_at: string | null
             /** @description Its files, in the order sent (REQ-MSG-04): images first is the client's to draw (C-10). */
             attachments: components['schemas']['AttachmentResponseDto'][]
+            /** @description Its link previews still shown, in the order of their links; they come after it, over `message.updated` (D-116). */
+            embeds: components['schemas']['EmbedResponseDto'][]
             reactions: components['schemas']['ReactionSummaryResponseDto'][]
             id: string
             channel_id: string
@@ -6016,6 +6073,31 @@ export interface operations {
                     'application/json': {
                         meta: components['schemas']['ApiResponseMetaDto']
                         data: components['schemas']['MessageResponseDto']
+                    }
+                }
+            }
+        }
+    }
+    MessageController_removeEmbed_v1: {
+        parameters: {
+            query?: never
+            header?: never
+            path: {
+                messageId: string
+                index: number
+            }
+            cookie?: never
+        }
+        requestBody?: never
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: null
                     }
                 }
             }

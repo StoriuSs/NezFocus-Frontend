@@ -124,7 +124,8 @@ function LinkPart({ href, readLink }: { href: string; readLink: ReadLink }) {
             </a>
         )
     }
-    if (link.kind === 'page') {
+    // An invite stays a link in the text; its card comes under the message (MessageEmbeds).
+    if (link.kind === 'page' || link.kind === 'invite') {
         return (
             <Link to={link.to} className={LINK}>
                 {href}

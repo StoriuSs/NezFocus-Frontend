@@ -26,6 +26,7 @@ const state = (channelId: string, more: Partial<ReadState> = {}): ReadState => (
 })
 const message = (n: number, more: Partial<BareMessage> = {}): BareMessage => ({
     attachments: [],
+    embeds: [],
     id: id(n),
     channelId: 'hoi-dap',
     type: 'regular',

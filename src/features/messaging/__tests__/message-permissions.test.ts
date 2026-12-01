@@ -4,6 +4,7 @@ import type { ChatPermissions, Message } from '../types'
 
 const message = (authorId: string): Message => ({
     attachments: [],
+    embeds: [],
     id: 'm1',
     channelId: 'hoi-dap',
     type: 'regular',
@@ -79,7 +80,8 @@ describe('What one may do to a message (REQ-MSG-05, SRS 1.70)', () => {
             react: true,
             pin: false,
             unpin: false,
-            report: false
+            report: false,
+            removeEmbed: true
         })
         expect(allowedActions('an', MEMBER, message('tuan'))).toEqual({
             own: false,
@@ -89,7 +91,8 @@ describe('What one may do to a message (REQ-MSG-05, SRS 1.70)', () => {
             react: true,
             pin: false,
             unpin: false,
-            report: false
+            report: false,
+            removeEmbed: false
         })
     })
 
@@ -146,5 +149,14 @@ describe('What one may do to a message (REQ-MSG-05, SRS 1.70)', () => {
         expect(allowedActions('an', roomModerator, message('tuan'))).toMatchObject({ pin: false, unpin: false })
         expect(allowedActions('an', roomModerator, { ...message('tuan'), pinned: true }).unpin).toBe(false)
         expect(allowedActions('an', roomModerator, message('tuan')).delete).toBe(true)
+    })
+})
+
+describe('Who may take a link preview away (L6, REQ-MSG-11, D-116)', () => {
+    it('lets the author unless timed out, and MANAGE_MESSAGES on anyone, as deleting', () => {
+        expect(allowedActions('an', MEMBER, message('an')).removeEmbed).toBe(true)
+        expect(allowedActions('an', MEMBER, message('tuan')).removeEmbed).toBe(false)
+        expect(allowedActions('an', TIMED_OUT, message('an')).removeEmbed).toBe(false)
+        expect(allowedActions('an', { ...MEMBER, manage: true }, message('tuan')).removeEmbed).toBe(true)
     })
 })

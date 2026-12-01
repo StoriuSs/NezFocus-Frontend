@@ -74,6 +74,7 @@ const file = (id: string, filename: string, change: Partial<Attachment> = {}): A
 })
 const message = (id: string, content: string, change: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

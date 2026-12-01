@@ -11,7 +11,8 @@
 #   sudo ./bootstrap-nginx.sh \
 #       --frontend-domain app.example.com \
 #       --frontend-port   8081 \
-#       --email           admin@example.com \
+#       --api-domain      api.app.example.com \
+#       --email          admin@example.com \
 #       --site-name       my-app
 # ============================================================================
 
@@ -24,6 +25,9 @@ set -euo pipefail
 # without port collisions.
 FRONTEND_PORT="8081"
 FRONTEND_DOMAIN=""
+# Where the API answers (D-260: "api." before the web's domain unless given):
+# link readers of an invite get its card from there (REQ-SRV-07).
+API_DOMAIN=""
 EMAIL=""
 # Distinct from the Nest starter's default ("nest-api"): both are usually
 # installed on the same VPS, and a shared name would overwrite the other's
@@ -37,6 +41,7 @@ while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--frontend-domain) FRONTEND_DOMAIN="$2"; shift 2 ;;
 		--frontend-port)   FRONTEND_PORT="$2";   shift 2 ;;
+		--api-domain)      API_DOMAIN="$2";      shift 2 ;;
 		--email)           EMAIL="$2";           shift 2 ;;
 		--site-name)       SITE_NAME="$2";       shift 2 ;;
 		--skip-certbot)    SKIP_CERTBOT=true;    shift ;;
@@ -62,6 +67,7 @@ die()  { printf '\033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "Must run as root (use sudo)"
 
 [[ -n "$FRONTEND_DOMAIN" ]] || die "--frontend-domain is required"
+[[ -n "$API_DOMAIN" ]] || API_DOMAIN="api.${FRONTEND_DOMAIN}"
 if [[ "$SKIP_CERTBOT" == "false" ]]; then
 	[[ -n "$EMAIL" ]] || die "--email is required (or pass --skip-certbot to defer)"
 fi
@@ -87,6 +93,7 @@ TARGET="/etc/nginx/sites-available/${SITE_NAME}"
 sed \
 	-e "s|FRONTEND_DOMAIN|${FRONTEND_DOMAIN}|g" \
 	-e "s|FRONTEND_PORT|${FRONTEND_PORT}|g" \
+	-e "s|API_DOMAIN|${API_DOMAIN}|g" \
 	"$TEMPLATE" > "$TARGET"
 
 ln -sf "$TARGET" "/etc/nginx/sites-enabled/${SITE_NAME}"

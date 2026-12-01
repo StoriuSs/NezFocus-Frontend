@@ -28,6 +28,7 @@ const binh = { id: BINH, username: 'binh.tran', displayName: 'Bình', avatarUrl:
 
 const message = (id: string, content: string, extra: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: HOI_DAP,
     type: 'regular',

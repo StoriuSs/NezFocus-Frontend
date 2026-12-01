@@ -49,6 +49,18 @@ describe('the Content-Security-Policy template', () => {
         expect(directive(policy, 'script-src')).toEqual(["'self'", "'wasm-unsafe-eval'", sha256('\n  go()\n')])
     })
 
+    it('takes pictures only from NezFocus (the API, the bucket), never any https site (D-116, D-260)', () => {
+        const policy = cspTemplate([])
+        expect(directive(policy, 'img-src')).toEqual([
+            "'self'",
+            'data:',
+            'blob:',
+            PLACEHOLDERS.api,
+            PLACEHOLDERS.storage,
+            PLACEHOLDERS.images
+        ])
+    })
+
     // An https: source does not cover wss:, so the socket's origin is listed
     // on its own; only 'self' stretches to ws/wss (CSP3).
     it("allows the API's websocket origin as well as its https one", () => {

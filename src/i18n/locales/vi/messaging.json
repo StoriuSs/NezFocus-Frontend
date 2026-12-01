@@ -96,7 +96,8 @@
   "link": {
     "message": "Tin nhắn",
     "hidden": "Không xem được",
-    "hiddenMessage": "Bạn không xem được tin nhắn này"
+    "hiddenMessage": "Bạn không xem được tin nhắn này",
+    "hiddenChannel": "Bạn không xem được kênh này"
   },
   "reactions": {
     "label": "Cảm xúc",
@@ -268,5 +269,14 @@
     "showLabel_other": "Hiện {{count}} tin nhắn bị chặn",
     "hide": "Ẩn",
     "hideLabel": "Ẩn tin nhắn bị chặn"
+  },
+  "embed": {
+    "label": "Xem trước link: {{title}}, {{site}}",
+    "play": "Phát video ở tab mới",
+    "remove": "Gỡ xem trước",
+    "removeTitle": "Gỡ xem trước link?",
+    "removeBody": "Mọi người sẽ không thấy thẻ này nữa. Link trong tin vẫn giữ.",
+    "removeCancel": "Hủy",
+    "removeConfirm": "Gỡ"
   }
 }

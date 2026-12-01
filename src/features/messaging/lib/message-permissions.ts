@@ -21,6 +21,12 @@ export interface AllowedActions {
      * room chat, not a DM), and even while timed out (R10).
      */
     report: boolean
+    /**
+     * Taking a link preview away (L6, D-116): as deleting, the author unless
+     * timed out, MANAGE_MESSAGES whatever the hierarchy; in a DM no one
+     * manages, so only the author.
+     */
+    removeEmbed: boolean
 }
 
 export function allowedActions(
@@ -38,6 +44,7 @@ export function allowedActions(
         react: permissions.addReactions,
         pin: permissions.pins && !message.pinned,
         unpin: permissions.pins && message.pinned,
-        report: reports && !own && message.type === 'regular' && !!message.author
+        report: reports && !own && message.type === 'regular' && !!message.author,
+        removeEmbed: permissions.manage || (own && permissions.deleteOwn)
     }
 }

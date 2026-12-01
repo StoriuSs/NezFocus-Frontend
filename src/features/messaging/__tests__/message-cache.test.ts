@@ -22,6 +22,7 @@ const binh = { id: 'binh', username: 'binh.tran', displayName: 'Bình', avatarUr
 
 const saved = (id: string): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

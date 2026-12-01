@@ -25,6 +25,8 @@ export type PinnedMessage = ApiModel<'PinnedMessageResponseDto'>
 export type RepliedMessage = ApiModel<'RepliedMessageResponseDto'>
 /** A checked file (REQ-MSG-04): in a message, or in the tray; its links last an hour. */
 export type Attachment = ApiModel<'AttachmentResponseDto'>
+/** A link preview under a message's text (C-52, D-116, D-266): `index` is what taking it away names. */
+export type Embed = ApiModel<'EmbedResponseDto'>
 /** An upload waiting for its file: the form to post it with (D-165). */
 export type UploadTicket = ApiModel<'UploadTicketResponseDto'>
 /** A page of history, oldest first. */
@@ -167,7 +169,12 @@ export interface ChatPermissions {
  */
 export type AppLink =
     | { kind: 'message'; to: string; server?: string; channel: string; room?: boolean }
-    | { kind: 'hidden' }
+    /** A channel or a room (D-117): a chip like a channel mention; a room with its icon. */
+    | { kind: 'channel'; to: string; server?: string; channel: string; room?: 'study' | 'voice' }
+    /** An invite (D-117): the link stays in the text, a card under it (InviteEmbed of the servers feature). */
+    | { kind: 'invite'; to: string; code: string; channel: string | null }
+    /** A message or a channel one cannot see: "Can't view", no name. */
+    | { kind: 'hidden'; of?: 'channel' }
     | { kind: 'page'; to: string }
 
 /**

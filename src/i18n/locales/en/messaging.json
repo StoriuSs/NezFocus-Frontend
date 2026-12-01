@@ -96,7 +96,8 @@
   "link": {
     "message": "Message",
     "hidden": "Can't view",
-    "hiddenMessage": "You can't view this message"
+    "hiddenMessage": "You can't view this message",
+    "hiddenChannel": "You can't view this channel"
   },
   "reactions": {
     "label": "Reactions",
@@ -268,5 +269,14 @@
     "showLabel_other": "Show {{count}} blocked messages",
     "hide": "Hide",
     "hideLabel": "Hide blocked messages"
+  },
+  "embed": {
+    "label": "Link preview: {{title}}, {{site}}",
+    "play": "Play the video in a new tab",
+    "remove": "Remove preview",
+    "removeTitle": "Remove link preview?",
+    "removeBody": "Nobody will see this card any more. The link stays in the message.",
+    "removeCancel": "Cancel",
+    "removeConfirm": "Remove"
   }
 }

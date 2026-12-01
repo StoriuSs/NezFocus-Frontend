@@ -794,6 +794,7 @@ describe('Panel phải lúc gọi (C-48 R16, D-255 6a)', () => {
         pinsApi.fetchPins.mockResolvedValue([
             {
                 attachments: [],
+                embeds: [],
                 id: PINNED,
                 channelId: 'dm-binh',
                 type: 'regular',

@@ -25,7 +25,9 @@ import { EmojiPicker } from './EmojiPicker'
 import { HoverToolbar } from './HoverToolbar'
 import type { ContentMentions } from './MentionChip'
 import { MessageAttachments, OutgoingAttachments } from './attachments/MessageAttachments'
+import { allowedActions } from '../lib/message-permissions'
 import { MessageContent } from './MessageContent'
+import { MessageEmbeds } from './MessageEmbeds'
 import { MessageEditor } from './MessageEditor'
 import { MessageMenu, type MenuAnchor } from './MessageMenu'
 import { ReactionBar } from './ReactionBar'
@@ -342,6 +344,13 @@ export const MessageRow = memo(function MessageRow({
                     />
                 ) : null}
                 {outgoing?.files?.length ? <OutgoingAttachments ids={outgoing.files} /> : null}
+                {saved && !editor ? (
+                    <MessageEmbeds
+                        message={saved}
+                        readLink={handlers.readLink}
+                        canRemove={allowedActions(handlers.me, handlers.permissions, saved).removeEmbed}
+                    />
+                ) : null}
                 {saved && !editor ? (
                     <ReactionBar message={saved} handlers={handlers} onAdd={(button) => openPicker(button)} />
                 ) : null}

@@ -7,6 +7,7 @@
 # Placeholders (replaced by bootstrap-nginx.sh via sed):
 #   FRONTEND_DOMAIN    e.g.  app.example.com
 #   FRONTEND_PORT      host port the frontend container binds to (default 8081)
+#   API_DOMAIN         where the API answers (default api.FRONTEND_DOMAIN)
 #
 # After installing:
 #   1. sudo ln -s /etc/nginx/sites-available/<app> /etc/nginx/sites-enabled/
@@ -103,6 +104,21 @@ server {
 	gzip_vary on;
 	gzip_min_length 1024;
 	gzip_types text/plain text/css text/javascript application/json application/javascript application/xml+rss application/atom+xml image/svg+xml application/wasm;
+
+	# An invite shared in Zalo, Messenger, Facebook… (REQ-SRV-07, D-86, D-266):
+	# the web app is one page with one card for every address, so the link
+	# readers of those apps get the invite's own card from the API (the
+	# server's name, members, icon; a dead link NezFocus's card). People get
+	# the app as everywhere else. Host is the API's: its own site answers it.
+	location ~ ^/invite/[A-Za-z0-9]+$ {
+		proxy_set_header Host API_DOMAIN;
+		proxy_ssl_server_name on;
+		if ($http_user_agent ~* "(facebookexternalhit|facebot|zalo|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|whatsapp|skypeuripreview|applebot|googlebot|bingbot|redditbot|embedly|pinterest)") {
+			rewrite ^/invite/([A-Za-z0-9]+)$ /api/v1/invites/$1/card break;
+			proxy_pass https://API_DOMAIN;
+		}
+		proxy_pass http://127.0.0.1:FRONTEND_PORT;
+	}
 
 	location / {
 		proxy_pass http://127.0.0.1:FRONTEND_PORT;

@@ -23,6 +23,7 @@ const person = (id: string, name: string) => ({ id, username: name.toLowerCase()
 
 const message = (over: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id: 'm1',
     channelId: 'hoi-dap',
     type: 'regular',

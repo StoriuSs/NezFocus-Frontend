@@ -74,6 +74,7 @@ const other = (id: string, filename: string, contentType: string, size = 3.2 * 1
     image(id, filename, { contentType, size, width: null, height: null, thumbnailUrl: null })
 const message = (id: string, attachments: Attachment[], content = ''): Message => ({
     attachments,
+    embeds: [],
     id,
     channelId: 'hoi-dap',
     type: 'regular',

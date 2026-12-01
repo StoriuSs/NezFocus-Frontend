@@ -299,7 +299,11 @@ export function removeSaved(data: ChannelMessages, id: string): ChannelMessages 
  * Message `id` changed by `change`, the same object back when it gives the
  * same message back or the history does not hold it, so nothing draws again.
  */
-function changeMessage(data: ChannelMessages, id: string, change: (message: Message) => Message): ChannelMessages {
+export function changeMessage(
+    data: ChannelMessages,
+    id: string,
+    change: (message: Message) => Message
+): ChannelMessages {
     let changed = false
     const pages = data.pages.map((page) => {
         if (!page.items.some((item) => item.id === id)) return page

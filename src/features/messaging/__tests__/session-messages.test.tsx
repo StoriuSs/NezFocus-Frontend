@@ -16,6 +16,7 @@ const notice = (
     at = '2026-11-22T14:11:00.000Z'
 ): Message => ({
     attachments: [],
+    embeds: [],
     id: `m-${systemEvent}`,
     channelId: 'im-lang',
     type: 'system',

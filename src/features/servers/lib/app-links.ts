@@ -5,7 +5,7 @@ import { channelPath, isId, SERVERS_PATHS } from './paths'
 
 /** What a link needs of a server: its name, and the channels they see. */
 export type LinkedServer = Pick<Server, 'id' | 'name'> & {
-    channels: Pick<ServerChannel, 'id' | 'name' | 'type'>[]
+    channels: Pick<ServerChannel, 'id' | 'name' | 'type' | 'isStudyRoom'>[]
 }
 
 /**
@@ -18,7 +18,12 @@ export const linkedServers = (servers: LinkedServer[]): string =>
         servers.map(({ id, name, channels }) => ({
             id,
             name,
-            channels: channels.map((channel) => ({ id: channel.id, name: channel.name, type: channel.type }))
+            channels: channels.map((channel) => ({
+                id: channel.id,
+                name: channel.name,
+                type: channel.type,
+                isStudyRoom: channel.isStudyRoom
+            }))
         }))
     )
 
@@ -29,8 +34,10 @@ export const linkedServers = (servers: LinkedServer[]): string =>
  *   voice room's chat, the room's name with no "#" (S-ROOM-08);
  * - a message they cannot see (a channel not theirs, a server they are not
  *   in): "Can't view", with no name, so nothing private shows;
- * - any other page of the app: opened in the app (chips for channels and
- *   invites come with M7);
+ * - a channel or a room they see: a chip "#channel" (a room with its icon),
+ *   the server named when another; one they cannot see: "Can't view";
+ * - an invite: the link, with a card under the message (InviteEmbed);
+ * - any other page of the app: opened in the app;
  * - null: another site, opened in a new tab.
  */
 export function readAppLink(
@@ -46,8 +53,24 @@ export function readAppLink(
     // `//host/…` is another site to the router, whatever the origin says: not a page of the app.
     if (url.origin !== origin || url.pathname.startsWith('//')) return null
 
+    const to = `${url.pathname}${url.search}${url.hash}`
+    const invite = matchPath(SERVERS_PATHS.invite, url.pathname)
+    if (invite) return { kind: 'invite', to, code: invite.params.code!, channel: url.searchParams.get('channel') }
+    const place = matchPath('/channels/:serverId/:channelId', url.pathname)
+    if (place) {
+        const server = servers.find((candidate) => candidate.id === place.params.serverId)
+        const channel = server?.channels.find((candidate) => candidate.id === place.params.channelId)
+        if (!server || !channel) return { kind: 'hidden', of: 'channel' }
+        return {
+            kind: 'channel',
+            to: url.pathname,
+            ...(server.id === serverId ? {} : { server: server.name }),
+            channel: channel.name,
+            ...(channel.type === 'voice' ? { room: channel.isStudyRoom ? 'study' : 'voice' } : {})
+        }
+    }
     const match = matchPath(SERVERS_PATHS.message, url.pathname)
-    if (!match) return { kind: 'page', to: `${url.pathname}${url.search}${url.hash}` }
+    if (!match) return { kind: 'page', to }
 
     const server = servers.find((candidate) => candidate.id === match.params.serverId)
     const channel = server?.channels.find((candidate) => candidate.id === match.params.channelId)

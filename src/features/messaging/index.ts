@@ -12,6 +12,7 @@ import { lazy } from 'react'
  * How far the reader has read (REQ-MSG-09) is not lazy: the rail, the
  * channel list and the tab title show it before any chat opens.
  */
+export { connectInviteEmbed, type InviteEmbedProps } from './lib/invite-embed'
 export const ChannelChat = lazy(() => import('./components/ChannelChat'))
 export const PinsPanel = lazy(() => import('./components/ChannelChat').then((chat) => ({ default: chat.PinsPanel })))
 export const ChatDropZone = lazy(() =>

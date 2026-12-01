@@ -269,6 +269,23 @@ function closeAt(
 }
 
 /**
+ * The addresses drawn as links, in order, repeats included: never one in
+ * code. The backend reads the same (`message-markdown.ts` `linksIn`) to
+ * pick the links that get a preview (REQ-MSG-11).
+ */
+export function linksOf(content: string): string[] {
+    const links = (parts: Inline[]): string[] =>
+        parts.flatMap((part) =>
+            part.type === 'link'
+                ? [part.href]
+                : part.type === 'bold' || part.type === 'italic' || part.type === 'strike'
+                  ? links(part.children)
+                  : []
+        )
+    return parseMessage(content).flatMap((block) => (block.type === 'codeBlock' ? [] : links(block.children)))
+}
+
+/**
  * What the message says without its markers: read aloud, and quoted in reply
  * lines. Each mention as `say` puts it (its name), else as written.
  */

@@ -43,6 +43,7 @@ const PEOPLE: MentionPerson[] = [an, binh, person(CHI, 'Chi', 'chi.le'), person(
 
 const message = (id: string, author: typeof an, content: string, extra: Partial<Message> = {}): Message => ({
     attachments: [],
+    embeds: [],
     id,
     channelId: HOI_DAP,
     type: 'regular',

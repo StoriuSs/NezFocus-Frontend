@@ -32,6 +32,7 @@ const SEVEN = [
 /** The reminder sent at 23:59 yesterday (05 S-TASK-01 › Tin nhắc hạn). */
 const reminder = (title: string, users: MessageAuthor[], mark: '24h' | '2h' = '24h'): Message => ({
     attachments: [],
+    embeds: [],
     id: 'm9',
     channelId: 'viec-nhom',
     type: 'system',
