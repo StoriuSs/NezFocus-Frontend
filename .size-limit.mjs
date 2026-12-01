@@ -173,6 +173,12 @@
 // browser's phase notices, in the chunks the shell shares with the room's
 // page; the notices themselves are in the cues' own chunk; about 100 B kept
 // for CI).
+// M7 L5 (01/12/2026, D-260): Initial JS raised to 250.03 kB (249.93 kB: the
+// words of [⧉], "Mở cửa sổ nổi", in the shell's catalogue) and Voice JS to 220.83 kB
+// (220.73 kB: [⧉] on the room's dock, the floating window's small store that
+// copies the page's look into it, Mic and Camera's hints shared with the
+// window); the window's face and its words are chunks of their own, fetched
+// as it opens; about 100 B kept for CI.
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -280,13 +286,13 @@ for (const [name, paths] of [
 }
 
 export default [
-    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '249.94 kB' },
+    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '250.03 kB' },
     { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.99 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
     { name: 'Voice CSS (gzip)', path: voiceCss, gzip: true, limit: '286 B' },
-    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '219.17 kB' },
+    { name: 'Voice JS (gzip)', path: voiceJs, gzip: true, limit: '220.83 kB' },
     { name: 'Study CSS (gzip)', path: studyCss, gzip: true, limit: '713 B' },
     { name: 'Social CSS (gzip)', path: socialCss, gzip: true, limit: '461 B' },
     { name: 'Public CSS (gzip)', path: publicCss, gzip: true, limit: '952 B' }
