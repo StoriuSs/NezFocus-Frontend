@@ -179,6 +179,13 @@
 // copies the page's look into it, Mic and Camera's hints shared with the
 // window); the window's face and its words are chunks of their own, fetched
 // as it opens; about 100 B kept for CI.
+// M7 L6b (01/12/2026, D-265): Initial JS raised to 250.22 kB (250.11 kB: how
+// many reports wait, read once for one's servers, in the server's chip, the
+// "Cài đặt server" row and SettingsNav's "Báo cáo", with their words in the
+// shell's catalogue; the report dialog and the Reports page are lazy) and
+// Initial CSS to 10.19 kB (10.09 kB: the Reports page's cards, their copy and
+// files, and the chip, in the main stylesheet with the servers feature);
+// about 100 B kept for CI.
 // Raise them
 // only as CONSTRAINTS.md says: the owner decides, in a commit of its own.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -286,8 +293,8 @@ for (const [name, paths] of [
 }
 
 export default [
-    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '250.03 kB' },
-    { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '9.99 kB' },
+    { name: 'Initial JS (gzip)', path: js, gzip: true, limit: '250.22 kB' },
+    { name: 'Initial CSS (gzip)', path: css, gzip: true, limit: '10.19 kB' },
     { name: 'Chat CSS (gzip)', path: chatCss, gzip: true, limit: '647 B' },
     { name: 'Tasks CSS (gzip)', path: tasksCss, gzip: true, limit: '880 B' },
     { name: 'Notifications CSS (gzip)', path: notificationsCss, gzip: true, limit: '508 B' },
