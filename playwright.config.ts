@@ -38,8 +38,9 @@ export default defineConfig({
         },
         {
             name: 'firefox',
-            // Study sessions and calls need people in a LiveKit room, which Firefox's fake devices do not reach in Docker (M4 A3).
-            testIgnore: ['study.spec.ts', 'social.spec.ts', 'landing-shots.spec.ts'],
+            // Study sessions and calls need people in a LiveKit room, which Firefox's fake devices do not reach in Docker (M4 A3);
+            // Firefox has no Document Picture-in-Picture (the floating window, STUDY-11).
+            testIgnore: ['study.spec.ts', 'social.spec.ts', 'pip.spec.ts', 'landing-shots.spec.ts'],
             use: {
                 ...devices['Desktop Firefox'],
                 launchOptions: {

@@ -291,6 +291,10 @@
         "messageMenu": "Open the menu of the selected message",
         "mic": "Mute or unmute (in a room or a call)"
       }
+    },
+    "pip": {
+      "open": "Open floating window",
+      "close": "Close floating window"
     }
   },
   "timeZone": {

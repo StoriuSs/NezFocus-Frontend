@@ -10,6 +10,8 @@ import { connectProfilePopover, userKeys, type ProfilePopoverProps } from '@/fea
 import { expectNoA11yViolations } from '@/test/a11y'
 import { apiError } from '@/test/helpers'
 import { installNotices, resetNotices } from '@/test/browser-notices'
+import { installPip, resetPip } from '@/test/pip-window'
+import { usePipWindow } from '@/hooks/usePipWindow'
 import type { DeviceAnswer, JoinDevices, LinkEvents } from '@/lib/livekit'
 import type { Room } from 'livekit-client'
 import type { RoomPerson, VoiceDirectory, VoiceRoom, VoiceToken } from '../types'
@@ -1344,6 +1346,23 @@ describe('the dock away from the room (InRoomDock voice, C-09)', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Leave room' }))
         expect(useVoiceStore.getState().call).toBeNull()
         expect(await screen.findByText('Left Phòng thảo luận nhóm')).toBeVisible()
+    })
+
+    it("has [⧉] with a study session where the browser has floating windows, opening the room's (C-09, C-33)", async () => {
+        await joinRoom({ serverId: 'ot', channelId: 'thao-luan', name: 'Phòng thảo luận nhóm' })
+        const view = dock('column')
+        expect(screen.queryByRole('button', { name: 'Open floating window' })).not.toBeInTheDocument()
+        view.unmount()
+        const { requestWindow } = installPip()
+        try {
+            noteServerTime(studySession().serverTime)
+            dock('column', true, false, roomSessionOf(studySession()))
+            await userEvent.click(screen.getByRole('button', { name: 'Open floating window' }))
+            expect(requestWindow).toHaveBeenCalledTimes(1)
+            await waitFor(() => expect(usePipWindow.getState().kind).toBe('room'))
+        } finally {
+            resetPip()
+        }
     })
 
     it('says when LiveKit tries again; a Mic without SPEAK does nothing', async () => {

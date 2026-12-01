@@ -205,6 +205,12 @@ account has the browser's notifications on, so an account that never turned
 them on never fetches them. The phase notices live in `SessionCues`, already
 a chunk of its own.
 
+The floating window (M7 L5) is the same: the AppShell mounts `RoomPip`
+(servers) or `SoloPip` (study) with `lazy()` only while the window is open,
+and its face (`PipFace` of study, with `study.css`) and voice's `PipDevices`
+are lazy exports. Only [⧉] (`PipButton`) and the small window store
+(`src/hooks/usePipWindow.ts`) are loaded before.
+
 A study room's stage (M5 L5a) is lazy inside a joined room's page:
 `src/features/study/index.ts` exports `StudyStage` (the ring and its seats,
 the Host's controls, the start and cycle dialogs, the summary) lazily, the

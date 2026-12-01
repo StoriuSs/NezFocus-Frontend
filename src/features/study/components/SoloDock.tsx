@@ -16,6 +16,7 @@ import { clockText, remainingMs } from '../lib/phases'
 import { sessionLineText } from '../lib/phase-words'
 import { waitLeftMs } from '../lib/solo'
 import type { FocusSession } from '../types'
+import { PipButton } from './pip/PipButton'
 
 /**
  * One's Solo away from its page (InRoomDock `solo` / `solo-waiting`, C-09,
@@ -25,7 +26,7 @@ import type { FocusSession } from '../types'
  * over: "Hết giờ nghỉ", "Còn 08:12 để học tiếp" and "Học tiếp". The words
  * open the Solo page. Dừng asks nothing (REQ-STUDY-05); its toast is the
  * shell's (`SoloWatch`). Under a room's dock when both show (D-103, Q7).
- * Not here yet: the floating window button (M7).
+ * Tạm dừng, the floating window (C-33), then Dừng apart (C-09 `solo`).
  */
 export default function SoloDock({ session, shape }: { session: FocusSession; shape: DockShape }) {
     const { t } = useTranslation('study')
@@ -89,6 +90,7 @@ export default function SoloDock({ session, shape }: { session: FocusSession; sh
                                         {paused ? <Play /> : <Pause />}
                                     </IconButton>
                                 </WithTooltip>
+                                <PipButton kind='solo' className={DOCK_BUTTON} />
                                 {shape === 'column' ? <span className='flex-1' /> : null}
                                 <WithTooltip label={t('dock.stop')}>
                                     <IconButton

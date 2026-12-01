@@ -695,6 +695,31 @@ While the title has a number the tab's icon has the unread dot (D-42, D-260 7):
 `index.html` at `favicon-unread.svg` / `favicon-unread-32.png` (`public/`,
 exported next to X-02's in `design/assets/brand/`), and back at 0.
 
+## Floating window
+
+The study session's floating window (STUDY-11, C-33, S-ROOM-09, D-58,
+D-260), Chromium's Document Picture-in-Picture, 320 × 180:
+
+- `src/hooks/usePipWindow.ts`: whether the browser has one
+  (`pipSupported`), `openPip(kind)` / `closePip(kind)` (`room` or `solo`:
+  the session it shows, as the [⧉] pressed last said), the window and its
+  kind in a small store. Opening copies the page's stylesheets and its
+  theme's class into the window and follows those added later (a feature's
+  CSS comes with its chunk).
+- [⧉] is study's `PipButton`: on the room's dock and Header, the Solo's dock
+  and Header, while a session runs; none where the browser has no API.
+- Its face is study's `PipFace` (lazy), drawn into the window with a React
+  portal (one React tree, the same stores and socket): `MiniRing` (C-18
+  `mini`), `PhaseBadge`, the clock counted on the window's own timers
+  (`useSessionClock(session, window)`: a hidden tab's timers slow down to
+  once a minute), the cycle's line; a room's three others, how many and
+  voice's `PipDevices` (Mic, Camera, `useDeviceButtons` as the dock); a
+  Solo's Tạm dừng / Học tiếp. Tooltips there are the window's own (`title`):
+  a Radix Tooltip would open in the tab.
+- The AppShell mounts `RoomPip` (servers: the room this tab is in, following
+  a room joined next) or `SoloPip` (study), lazy, by the kind; each closes
+  the window once its session is over.
+
 ## Browser notifications
 
 `src/lib/browser-notices.ts` (NOTIF-04, D-260, D-263): what this browser says

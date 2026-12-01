@@ -9,8 +9,12 @@ import type { AnySession } from '../types'
  * tab wakes (07 › Edge: no catching up on the phases gone by). A Solo
  * waiting for Học tiếp counts down its wait the same way. Still while
  * paused, or with no session.
+ *
+ * `on`: whose timers count the seconds, the floating window's for the clock
+ * drawn in it (C-33): the browser slows the timers of a hidden tab, down to
+ * once a minute, while the floating window is in sight.
  */
-export function useSessionClock(session: AnySession | null | undefined): number {
+export function useSessionClock(session: AnySession | null | undefined, on: Window = window): number {
     const [now, setNow] = useState(serverNow)
     const running =
         session?.status === 'running'
@@ -22,17 +26,17 @@ export function useSessionClock(session: AnySession | null | undefined): number 
     useEffect(() => {
         setNow(serverNow())
         if (!running) return
-        let timer: ReturnType<typeof setTimeout>
+        let timer: number
         const tick = () => {
             const current = serverNow()
             setNow(current)
             // On the next whole second of what is left, so the number never lags.
             const left = Date.parse(running) - current
-            timer = setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 5 : 1000)
+            timer = on.setTimeout(tick, left > 0 ? (left % 1000 || 1000) + 5 : 1000)
         }
         tick()
-        return () => clearTimeout(timer)
-    }, [running])
+        return () => on.clearTimeout(timer)
+    }, [running, on])
 
     return now
 }

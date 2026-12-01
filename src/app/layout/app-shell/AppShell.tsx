@@ -56,6 +56,7 @@ import {
 import { SoloDockSlot, SoloWatch } from '@/features/study'
 import { useTitleCount } from '@/hooks/useDocumentTitle'
 import { useOverlayShortcut } from '@/hooks/useOverlayShortcut'
+import { closePip, usePipWindow } from '@/hooks/usePipWindow'
 import { useRefuseFileDrops } from '@/hooks/useRefuseFileDrops'
 import { answerVisibleAsks } from '@/lib/browser-notices'
 import { cn } from '@/lib/utils'
@@ -94,6 +95,9 @@ const ShortcutsDialog = lazy(() => import('@/components/shell/ShortcutsDialog'))
 const MentionNotices = lazy(() => import('@/features/notifications/components/MentionNotices'))
 const SocialNotices = lazy(() => import('@/features/social/components/SocialNotices'))
 const noticesSwitch = (settings: UserSettings) => settings.browserNotifications
+// The floating window's face (C-33, STUDY-11): fetched as it opens, the room's or the Solo's.
+const RoomPip = lazy(() => import('@/features/servers/components/RoomPip'))
+const SoloPip = lazy(() => import('@/features/study/components/pip/SoloPip'))
 // A task's detail on any page with `?task=` (05 Q6, S-TASK-02), loaded the first time one opens.
 const TaskDetailRoute = lazy(() => import('@/features/servers/components/TaskDetailRoute'))
 
@@ -195,6 +199,9 @@ export default function AppShell() {
     useEffect(answerVisibleAsks, [])
     const noticesOn = useQuery({ ...settingsCache, select: noticesSwitch }).data === true
     const inboxPlaces = useInboxPlaces()
+    const pip = usePipWindow((state) => state.kind)
+    // The shell gone (a page outside it), nothing draws the floating window any more: it closes.
+    useEffect(() => () => closePip(), [])
     const connection = useConnectionBanner()
     // The tab title starts with every mention still unread, whatever the page (REQ-MSG-09, X-01):
     // in the channels the server list shows (a server left, a channel deleted, no longer counts),
@@ -287,6 +294,7 @@ export default function AppShell() {
             <CallWatch />
             {/* The floating tile of a call minimised, over the content area of every page but the call's (C-48). */}
             <CallTileSlot />
+            {pip ? <Suspense fallback={null}>{pip === 'room' ? <RoomPip /> : <SoloPip />}</Suspense> : null}
             {noticesOn ? (
                 <Suspense fallback={null}>
                     <MentionNotices places={inboxPlaces} />

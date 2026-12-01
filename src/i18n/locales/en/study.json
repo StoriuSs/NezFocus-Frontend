@@ -367,5 +367,16 @@
         "round": "{{place}} · Round {{round}}",
         "solo": "Study alone",
         "waiting": "Study alone · continue before {{time}}"
+    },
+    "pip": {
+        "title": "NezFocus · {{place}}",
+        "left": "{{clock}} left",
+        "continueBefore": "Keep going before {{time}}",
+        "studyingWith_one": "{{count}} studying with you",
+        "studyingWith_other": "{{count}} studying with you",
+        "waitingWith_one": "{{count}} waiting with you",
+        "waitingWith_other": "{{count}} waiting with you",
+        "resting_one": "{{count}} on a break",
+        "resting_other": "{{count}} on a break"
     }
 }

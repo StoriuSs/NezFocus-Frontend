@@ -251,7 +251,8 @@ react-starter/
     │                          #   useRefuseFileDrops (files dropped where nothing takes them do nothing; run by the AppShell),
     │                          #   useOverlayShortcut (Ctrl+K / Ctrl+/ open their box, S-CHAT-06 / 07), useFocusBack (a box a
     │                          #   key opened gives the focus back as it closes), useNoticePermission (this browser's word
-    │                          #   on notifications, read again as the tab comes back)
+    │                          #   on notifications, read again as the tab comes back), usePipWindow (the floating window:
+    │                          #   open, close, its kind, the page's look copied in, C-33)
     ├── i18n/                  # i18next setup and the translation catalogues (settings.ts, deletion.ts, servers.ts: words loaded with their pages)
     ├── lib/                   # Shared, feature-free: the API client, and friends
     ├── pages/                 # Pages that belong to no feature: Study, StudySolo, StudyStatsPage, NotFound

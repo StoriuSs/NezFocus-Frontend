@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import {
     clockText,
     phaseName,
+    PipButton,
     remainingMs,
     roundOf,
     sessionLineText,
@@ -17,9 +18,8 @@ import {
 } from '@/features/study'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { useDeviceButtons } from '../hooks/useDeviceButtons'
 import { useLeaveRoom } from '../hooks/useLeaveRoom'
-import { useModMuted } from '../hooks/useModMuted'
-import { switchCamera, switchMic } from '../lib/session'
 import type { VoiceRoom } from '../types'
 import { useVoiceStore } from '../voice.store'
 
@@ -28,8 +28,9 @@ import { useVoiceStore } from '../voice.store'
  * C-09, S-ROOM-06 `voice-only`): "In a room" (`+reconnecting`: "Reconnecting…"),
  * the room's name · how many people; with a study session (`room-session`,
  * S-ROOM-05), its phase and what is left of it counting each second, then
- * the room's name · its round (`DockSession`); Mic, Camera, then Leave apart at the
- * right (C-09; the frame `voice-only` lacks the Camera). Without SPEAK /
+ * the room's name · its round (`DockSession`); Mic, Camera, with a session the
+ * floating window (`PipButton`, C-33), then Leave apart at the right (C-09;
+ * the frame `voice-only` lacks the Camera). Without SPEAK /
  * VIDEO, muted by a moderator (D-207), or blocked by the browser, a button
  * says why and does nothing (its help is on the room's page). The words open the room's page, with a
  * Tooltip "Open {room}". Its frame (`column`, `strip`) is the shell's
@@ -53,24 +54,8 @@ export default function InRoomDock({
 }) {
     const { t } = useTranslation('voice')
     const phase = useVoiceStore((state) => state.call?.phase)
-    const mic = useVoiceStore((state) => state.mic)
-    const camera = useVoiceStore((state) => state.camera)
     const leave = useLeaveRoom(room)
-    const modMuted = useModMuted(room.modMuted)
-    const micHint = !room.canSpeak
-        ? t('controls.noSpeak')
-        : modMuted
-          ? t('controls.modMutedHint')
-          : mic === 'blocked'
-            ? t('controls.micBlocked')
-            : t(mic === 'on' ? 'controls.micOff' : 'controls.micOn')
-    const micUsable = room.canSpeak && !modMuted && mic !== 'blocked'
-    const cameraHint = !room.canVideo
-        ? t('controls.noVideo')
-        : camera === 'blocked'
-          ? t('controls.cameraBlocked')
-          : t(camera === 'on' ? 'controls.cameraOff' : 'controls.cameraOn')
-    const cameraUsable = room.canVideo && camera !== 'blocked'
+    const { mic, camera } = useDeviceButtons(room)
     const reconnecting = phase === 'reconnecting'
     const sub = reconnecting ? t('dock.reconnecting') : t('dock.people', { count: room.count })
     const { t: tShell } = useTranslation()
@@ -113,26 +98,27 @@ export default function InRoomDock({
                         </Link>
                     </WithTooltip>
                     <div className={cn('flex items-center gap-1', shape === 'column' && 'px-1.5')}>
-                        <WithTooltip label={micHint}>
+                        <WithTooltip label={mic.hint}>
                             <IconButton
-                                label={micHint}
-                                aria-disabled={micUsable ? undefined : true}
-                                className={cn(BUTTON, !micUsable && 'text-text-tertiary')}
-                                onClick={micUsable ? () => void switchMic(mic !== 'on') : undefined}
+                                label={mic.hint}
+                                aria-disabled={mic.usable ? undefined : true}
+                                className={cn(BUTTON, !mic.usable && 'text-text-tertiary')}
+                                onClick={mic.press}
                             >
-                                {micUsable && mic === 'on' ? <Mic /> : <MicOff />}
+                                {mic.on ? <Mic /> : <MicOff />}
                             </IconButton>
                         </WithTooltip>
-                        <WithTooltip label={cameraHint}>
+                        <WithTooltip label={camera.hint}>
                             <IconButton
-                                label={cameraHint}
-                                aria-disabled={cameraUsable ? undefined : true}
-                                className={cn(BUTTON, !cameraUsable && 'text-text-tertiary')}
-                                onClick={cameraUsable ? () => void switchCamera(camera !== 'on') : undefined}
+                                label={camera.hint}
+                                aria-disabled={camera.usable ? undefined : true}
+                                className={cn(BUTTON, !camera.usable && 'text-text-tertiary')}
+                                onClick={camera.press}
                             >
-                                {cameraUsable && camera === 'on' ? <Video /> : <VideoOff />}
+                                {camera.on ? <Video /> : <VideoOff />}
                             </IconButton>
                         </WithTooltip>
+                        {room.session ? <PipButton kind='room' className={BUTTON} /> : null}
                         {shape === 'column' ? <span className='flex-1' /> : null}
                         <WithTooltip label={t('controls.leave')}>
                             <IconButton label={t('controls.leave')} className={BUTTON} onClick={leave}>

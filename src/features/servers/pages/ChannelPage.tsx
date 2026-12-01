@@ -16,7 +16,7 @@ import { LIST_SHOWS, useMediaQuery } from '@/hooks/useMediaQuery'
 import { PHASE_ROOM } from '@/lib/phase-colors'
 import { ChannelChat, ChatDropZone, PinsPanel, useChannelReadState } from '@/features/messaging'
 import { useFriendIds } from '@/features/social'
-import { EndedOnArrival } from '@/features/study'
+import { EndedOnArrival, PipButton } from '@/features/study'
 import { TaskBoard } from '@/features/tasks'
 import { useProfile } from '@/features/users'
 import { RoomPeopleList, useVoiceStore, VoiceRoomView } from '@/features/voice'
@@ -296,6 +296,8 @@ function VoiceChannel({ server, channel, messageId }: { server: Server; channel:
                             </WithTooltip>
                         )
                     ) : null}
+                    {/* The floating window of the room's session (07 S-ROOM-02, C-33): once in the room, while it runs. */}
+                    {inside && session ? <PipButton kind='room' side='bottom' /> : null}
                     <WithTooltip label={title} side='bottom'>
                         <IconButton
                             ref={chatButton}

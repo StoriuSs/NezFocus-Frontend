@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { RoomPerson, Server, ServerChannel } from '../types'
 import { session as studySession } from '@/test/study-sessions'
 import { noteServerTime } from '@/lib/server-clock'
+import { usePipWindow } from '@/hooks/usePipWindow'
+import { fakePipWindow, resetPip } from '@/test/pip-window'
 
 vi.mock('@/features/users/api/useProfile', () => ({ useProfile: () => ({ data: { id: 'an' } }) }))
 // The session's cues read one's day (the streak toast).
@@ -23,6 +25,7 @@ const { withRoomPeople } = await import('../lib/room-people')
 const { voiceDirectory, voiceRoomOf } = await import('../lib/voice-room')
 const { RoomDock } = await import('../components/RoomDock')
 const { JoinedSessionCues } = await import('../components/JoinedSessionCues')
+const { default: RoomPip } = await import('../components/RoomPip')
 const { roomSessionOf } = await import('@/features/study')
 const { serverKeys } = await import('../api/keys')
 const { useVoiceStore } = await import('@/features/voice')
@@ -61,6 +64,112 @@ describe('the session of the room one is in, on every page (JoinedSessionCues, 0
             held(null)
         })
         await waitFor(() => expect(document.title).toBe('NezFocus'))
+    })
+})
+
+describe('the floating window of the room one is in (RoomPip, C-33, D-260)', () => {
+    afterEach(() => {
+        useVoiceStore.setState({ call: null })
+        resetPip()
+    })
+
+    it('shows the room, follows the room joined next, and closes as its session ends or the room is left', async () => {
+        noteServerTime(studySession().serverTime)
+        const client = new QueryClient()
+        const rooms = (khac: ServerChannel['focusSession']) =>
+            client.setQueryData(serverKeys.list(), [
+                server('ot', [
+                    channel('im-lang', {
+                        isStudyRoom: true,
+                        focusSession: roomSessionOf(studySession()),
+                        voiceStates: [person('an'), person('binh'), person('chi')]
+                    }),
+                    channel('khac', { isStudyRoom: true, focusSession: khac, voiceStates: [person('an')] })
+                ])
+            ])
+        rooms(roomSessionOf(studySession({ id: 's2' })))
+        const join = (channelId: string) =>
+            useVoiceStore.setState({ call: { serverId: 'ot', channelId, name: channelId, phase: 'connected' } })
+        join('im-lang')
+        const pip = fakePipWindow()
+        usePipWindow.setState({ kind: 'room', window: pip.window })
+        render(
+            <QueryClientProvider client={client}>
+                <MemoryRouter>
+                    <TooltipProvider>
+                        <RoomPip />
+                    </TooltipProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        const face = within(pip.document.body)
+        expect(await face.findByText('2 studying with you')).toBeInTheDocument()
+        expect(pip.document.title).toBe('NezFocus · im-lang')
+
+        act(() => join('khac'))
+        await waitFor(() => expect(pip.document.title).toBe('NezFocus · khac'))
+        expect(face.queryByText(/studying with you/)).not.toBeInTheDocument()
+
+        act(() => {
+            rooms(null)
+        })
+        await waitFor(() => expect(pip.closed).toBe(true))
+        expect(usePipWindow.getState().window).toBeNull()
+    })
+
+    it("shows the others in their seats' order: the Host first (C-33, C-18)", async () => {
+        noteServerTime(studySession().serverTime)
+        const client = new QueryClient()
+        client.setQueryData(serverKeys.list(), [
+            server('ot', [
+                channel('im-lang', {
+                    isStudyRoom: true,
+                    focusSession: roomSessionOf(studySession({ hostId: 'chi' })),
+                    voiceStates: [person('an'), person('binh'), person('chi')]
+                })
+            ])
+        ])
+        useVoiceStore.setState({ call: { serverId: 'ot', channelId: 'im-lang', name: 'im-lang', phase: 'connected' } })
+        const pip = fakePipWindow()
+        usePipWindow.setState({ kind: 'room', window: pip.window })
+        render(
+            <QueryClientProvider client={client}>
+                <MemoryRouter>
+                    <TooltipProvider>
+                        <RoomPip />
+                    </TooltipProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        await waitFor(() => expect(pip.document.body.querySelectorAll('[style*="box-shadow"]')).toHaveLength(2))
+        const initials = Array.from(
+            pip.document.body.querySelectorAll('[style*="box-shadow"]'),
+            (one) => one.textContent
+        )
+        expect(initials).toEqual(['C', 'B'])
+    })
+
+    it('closes as the room is left', async () => {
+        noteServerTime(studySession().serverTime)
+        const client = new QueryClient()
+        client.setQueryData(serverKeys.list(), [
+            server('ot', [channel('im-lang', { isStudyRoom: true, focusSession: roomSessionOf(studySession()) })])
+        ])
+        useVoiceStore.setState({ call: { serverId: 'ot', channelId: 'im-lang', name: 'im-lang', phase: 'connected' } })
+        const pip = fakePipWindow()
+        usePipWindow.setState({ kind: 'room', window: pip.window })
+        render(
+            <QueryClientProvider client={client}>
+                <MemoryRouter>
+                    <TooltipProvider>
+                        <RoomPip />
+                    </TooltipProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        await waitFor(() => expect(pip.document.title).toBe('NezFocus · im-lang'))
+        act(() => useVoiceStore.setState({ call: null }))
+        await waitFor(() => expect(pip.closed).toBe(true))
     })
 })
 

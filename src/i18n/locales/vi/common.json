@@ -291,6 +291,10 @@
         "messageMenu": "Mở menu của tin đang chọn",
         "mic": "Bật / tắt mic (khi đang ở phòng hoặc trong cuộc gọi)"
       }
+    },
+    "pip": {
+      "open": "Mở cửa sổ nổi",
+      "close": "Đóng cửa sổ nổi"
     }
   },
   "timeZone": {

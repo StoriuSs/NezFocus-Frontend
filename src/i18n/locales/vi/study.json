@@ -367,5 +367,16 @@
         "round": "{{place}} · Vòng {{round}}",
         "solo": "Học một mình",
         "waiting": "Học một mình · học tiếp trước {{time}}"
+    },
+    "pip": {
+        "title": "NezFocus · {{place}}",
+        "left": "Còn {{clock}}",
+        "continueBefore": "Học tiếp trước {{time}}",
+        "studyingWith_one": "{{count}} người học cùng bạn",
+        "studyingWith_other": "{{count}} người học cùng bạn",
+        "waitingWith_one": "{{count}} người đang chờ cùng bạn",
+        "waitingWith_other": "{{count}} người đang chờ cùng bạn",
+        "resting_one": "{{count}} người đang nghỉ",
+        "resting_other": "{{count}} người đang nghỉ"
     }
 }

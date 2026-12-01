@@ -8,6 +8,8 @@ import i18n from '@/i18n'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { noteServerTime } from '@/lib/server-clock'
 import { expectNoA11yViolations } from '@/test/a11y'
+import { usePipWindow } from '@/hooks/usePipWindow'
+import { installPip, resetPip } from '@/test/pip-window'
 import { solo, waitingSolo } from '@/test/study-sessions'
 import { useSoloYield } from '../solo-yield.store'
 import { askToYieldSolo, useStudyStore } from '../study.store'
@@ -116,6 +118,19 @@ describe('The Solo dock (C-09 solo, solo-waiting)', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'go /study/solo' }))
         await waitFor(() => expect(screen.queryByRole('region', { name: 'Học một mình' })).toBeNull())
+    })
+
+    it('has [⧉] while the Solo runs where the browser has floating windows, opening the Solo (C-09 solo, C-33)', async () => {
+        const { requestWindow } = installPip()
+        try {
+            shell('/study')
+            const dock = await screen.findByRole('region', { name: 'Học một mình' }, LAZY)
+            await userEvent.click(within(dock).getByRole('button', { name: 'Mở cửa sổ nổi' }))
+            expect(requestWindow).toHaveBeenCalledTimes(1)
+            await waitFor(() => expect(usePipWindow.getState().kind).toBe('solo'))
+        } finally {
+            resetPip()
+        }
     })
 
     it('waits for Học tiếp after the break, counting its minutes down', async () => {
