@@ -103,7 +103,7 @@ const TIMED_OUT: ChatPermissions = {
     mentionEveryone: false
 }
 
-function renderChat(permissions: ChatPermissions = MEMBER) {
+function renderChat(permissions: ChatPermissions = MEMBER, report?: (message: Message) => void) {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
     client.setQueryData(userKeys.profile(), { id: 'an', username: 'an.nguyen', displayName: 'An', avatarUrl: null })
     client.setQueryData(userKeys.settings(), { timezone: ZONE })
@@ -119,6 +119,7 @@ function renderChat(permissions: ChatPermissions = MEMBER) {
                         linkTo={(id) => `${window.location.origin}/channels/ot/hoi-dap/${id}`}
                         readLink={() => null}
                         mentions={NO_MENTIONS}
+                        report={report}
                     />
                 </div>
                 <Toaster />
@@ -177,6 +178,16 @@ describe('The actions on a message (S-CHAT-03, C-11)', () => {
             'Sao chép chữ',
             'Sao chép link tin'
         ])
+    })
+
+    it("offers a report on someone else's message where the page hands one, just above Delete (M7, S-MOD-05)", async () => {
+        const report = vi.fn()
+        renderChat(MODERATOR, report)
+        expect(items(await openMenu(THEIRS.content)).slice(-2)).toEqual(['Báo cáo tin nhắn', 'Xóa tin nhắn'])
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Báo cáo tin nhắn' }))
+        await waitFor(() => expect(report).toHaveBeenCalledWith(expect.objectContaining({ id: THEIRS.id })))
+        // Never on one's own.
+        expect(items(await openMenu(MINE.content))).not.toContain('Báo cáo tin nhắn')
     })
 
     it("lets a moderator delete someone else's message", async () => {

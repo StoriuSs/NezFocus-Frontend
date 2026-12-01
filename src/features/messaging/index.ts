@@ -31,6 +31,10 @@ export { forgetChannels, forgetReadState, readStatesAgain } from './api/forgetCh
 export { plainMessage, type MentionNames, type MentionWords } from './lib/mentions'
 export { callEndedOf, callResultWords, callRowWords, type CallEnded } from './lib/call-ended'
 export { useMentionWords } from './hooks/useMentionWords'
+// A message's time as the chat shows it (C-10): a reported message's quote and copy (11 S-MOD-05, 04 S-SET-08).
+export { messageTime, messageTimeInFull } from './lib/message-time'
+// A file's size in the reader's language (C-10 › Cỡ tệp): a reported message's files (04 S-SET-08).
+export { fileSize } from './lib/attachment-rules'
 export type {
     AppLink,
     ChatPermissions,
@@ -40,5 +44,6 @@ export type {
     MentionRole,
     DmChatParts,
     MentionSource,
+    Message,
     SendBlock
 } from './types'

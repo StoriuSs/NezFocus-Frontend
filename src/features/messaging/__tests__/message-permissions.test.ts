@@ -78,7 +78,8 @@ describe('What one may do to a message (REQ-MSG-05, SRS 1.70)', () => {
             delete: true,
             react: true,
             pin: false,
-            unpin: false
+            unpin: false,
+            report: false
         })
         expect(allowedActions('an', MEMBER, message('tuan'))).toEqual({
             own: false,
@@ -87,8 +88,19 @@ describe('What one may do to a message (REQ-MSG-05, SRS 1.70)', () => {
             delete: false,
             react: true,
             pin: false,
-            unpin: false
+            unpin: false,
+            report: false
         })
+    })
+
+    it("offers a report on someone else's message where the chat has reports, even timed out (REQ-SAFE-01, R10)", () => {
+        expect(allowedActions('an', MEMBER, message('tuan'), true).report).toBe(true)
+        expect(allowedActions('an', TIMED_OUT, message('tuan'), true).report).toBe(true)
+        // Not one's own, not where the chat has none (a DM, D-30).
+        expect(allowedActions('an', MEMBER, message('an'), true).report).toBe(false)
+        expect(allowedActions('an', MEMBER, message('tuan'), false).report).toBe(false)
+        // Nor a system message: no one wrote it.
+        expect(allowedActions('an', MEMBER, { ...message('tuan'), type: 'system' }, true).report).toBe(false)
     })
 
     it('lets the author delete but not edit in a channel only managers may post in', () => {

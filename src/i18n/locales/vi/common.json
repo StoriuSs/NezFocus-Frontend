@@ -255,8 +255,11 @@
       "roles": "Vai trò",
       "members": "Thành viên",
       "invites": "Lời mời",
-      "bans": "Danh sách cấm"
+      "bans": "Danh sách cấm",
+      "reports": "Báo cáo"
     },
+    "reportsWaiting_one": "{{count}} báo cáo đang chờ",
+    "reportsWaiting_other": "{{count}} báo cáo đang chờ",
     "serverGone": "Bạn không còn ở {{name}}",
     "serverGoneView": "Xem",
     "channelGone": "Kênh này không còn khả dụng",

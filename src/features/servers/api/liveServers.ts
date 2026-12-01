@@ -68,7 +68,9 @@ const MAKES_OLD: Record<string, ((serverId: string) => readonly unknown[])[]> = 
     // A link used up leaves the invites page (04 S-SET-04).
     'member.joined': [serverKeys.members, serverKeys.invites],
     'member.updated': [serverKeys.members, serverKeys.roles],
-    'member.left': [serverKeys.members, serverKeys.roles, serverKeys.bans]
+    'member.left': [serverKeys.members, serverKeys.roles, serverKeys.bans],
+    // A target reported or handled, to those who see it (D-264): the Reports page and the counts (R3).
+    'report.changed': [serverKeys.reports, serverKeys.reportCounts]
 }
 
 /** A read again waits this long after the first event, so a burst is one read... */

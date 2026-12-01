@@ -278,7 +278,7 @@ describe('The profile popover (02 S-CHAT-05, D-252, D-253)', () => {
             within(menu)
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent)
-        ).toEqual(['Copy username', 'Time out', 'Kick from server', 'Block'])
+        ).toEqual(['Copy username', 'Time out', 'Kick from server', 'Report profile', 'Block'])
 
         await user.click(within(menu).getByRole('menuitem', { name: 'Kick from server' }))
         const ask = await screen.findByRole('dialog', { name: 'Kick Phong from the server?' })

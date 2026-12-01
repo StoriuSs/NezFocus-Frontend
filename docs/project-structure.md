@@ -351,8 +351,12 @@ over a sign-in page (`PendingDeletionDialog`).
 `servers/` is the rail's servers, their channel list (drag to reorder,
 categories folded), the channel and category dialogs, invites (the visitor's
 `/invite/:code` page, a join dialog when signed in) and the server settings
-pages (overview, roles, members, invites, bans). Its dialogs open from many
-places, so which one is open lives in three small stores the AppShell reads
+pages (overview, roles, members, invites, bans, reports). Reports are its
+too (D-265): the report dialog (11 S-MOD-05), opened from a message's menu
+(the chat is handed `report` by `useChannelChat`) and the profile popover's
+⋯, and the Reports page (04 S-SET-08), whose cards reuse the Members page's
+moderation dialogs. Its dialogs open from many places, so which one is open
+lives in small stores the AppShell reads
 ([state-management.md](./state-management.md)).
 
 ### `src/lib/`

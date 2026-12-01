@@ -27,7 +27,9 @@ const PLACES: InboxPlaces = {
     messagePath: (serverId, channelId, messageId) => `/channels/${serverId}/${channelId}/${messageId}`,
     inServer: () => true,
     serverPath: (serverId) => `/channels/${serverId}`,
-    settingsPath: (serverId) => `/servers/${serverId}/settings`
+    settingsPath: (serverId) => `/servers/${serverId}/settings`,
+    reportsPath: (serverId) => `/servers/${serverId}/settings/reports?tab=open`,
+    channelPath: (serverId, channelId) => `/channels/${serverId}/${channelId}`
 }
 
 const LAN = { id: 'lan', username: 'lan.pham', displayName: 'Lan', avatarUrl: null }
@@ -41,6 +43,7 @@ const item = (more: Partial<Notification> = {}): Notification => ({
     taskId: null,
     note: null,
     call: null,
+    report: null,
     task: null,
     server: null,
     reason: 'user',
@@ -244,5 +247,55 @@ describe('notificationText', () => {
     it('has no source while the servers load, or for a channel no longer viewed', () => {
         expect(text(item({ serverId: 'ot' })).source).toBeNull()
         expect(text(item({ channelId: 'bi-mat' })).source).toBeNull()
+    })
+})
+
+describe('Report items (06, D-112, D-113)', () => {
+    const server = { name: 'Nhóm đồ án Mobile', action: null, timeoutUntil: null, reason: null }
+
+    it('tells a moderator reports wait in a server, under it the server; no one is its subject', () => {
+        const pending = item({
+            type: 'reports_pending',
+            channelId: null,
+            messageId: null,
+            actor: null,
+            message: null,
+            server
+        })
+        expect(text(pending)).toEqual({
+            title: 'Có báo cáo mới cần xem ở Nhóm đồ án Mobile',
+            content: null,
+            source: 'Nhóm đồ án Mobile',
+            place: null
+        })
+    })
+
+    it('tells a reporter theirs was reviewed, about whose message and where, never what was done (R6)', () => {
+        const reviewed = item({
+            type: 'report_reviewed',
+            messageId: null,
+            actor: null,
+            message: null,
+            server,
+            report: { target: 'message', personName: 'Khánh' }
+        })
+        expect(text(reviewed)).toMatchObject({
+            title: 'Báo cáo của bạn về tin nhắn của Khánh đã được xem xét',
+            content: null,
+            source: '#hoi-dap · Nhóm đồ án Mobile'
+        })
+        const profile = item({
+            type: 'report_reviewed',
+            channelId: null,
+            messageId: null,
+            actor: null,
+            message: null,
+            server,
+            report: { target: 'profile', personName: null }
+        })
+        expect(text(profile)).toMatchObject({
+            title: 'Báo cáo của bạn về hồ sơ của Tài khoản đã bị xóa đã được xem xét',
+            source: 'Nhóm đồ án Mobile'
+        })
     })
 })

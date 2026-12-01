@@ -8,6 +8,8 @@ import { useMembershipDialogs } from '../membership-dialogs.store'
 import { serverSettingsPath } from '../lib/paths'
 import { can } from '../lib/permissions'
 import { settingsSections } from '../lib/settings-sections'
+import { useReportCount } from '../api/useReports'
+import { CountBadge } from '@/components/ui/count-badge'
 import type { Server } from '../types'
 
 /**
@@ -24,6 +26,8 @@ export function ServerMenuItems({ server }: { server: Server }) {
     const show = useChannelDialogs((state) => state.show)
     const showInvite = useInviteDialogs((state) => state.showInvite)
     const showMembership = useMembershipDialogs((state) => state.show)
+    // "Cài đặt server" with the reports waiting (R3, 03 S-SRV-04).
+    const waiting = useReportCount(server)
 
     return (
         <>
@@ -37,6 +41,12 @@ export function ServerMenuItems({ server }: { server: Server }) {
                 <DropdownMenuItem onSelect={() => navigate(serverSettingsPath(server.id))}>
                     <Settings aria-hidden='true' />
                     {t('shell.serverMenu.settings')}
+                    {waiting > 0 ? (
+                        <>
+                            <span className='sr-only'>, {t('shell.reportsWaiting', { count: waiting })}</span>
+                            <CountBadge count={waiting} className='ml-auto' />
+                        </>
+                    ) : null}
                 </DropdownMenuItem>
             ) : null}
             {can(server.permissions, 'MANAGE_CHANNELS') ? (

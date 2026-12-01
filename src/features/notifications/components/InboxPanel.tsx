@@ -33,7 +33,14 @@ import { useToastEdge } from '@/hooks/useToastArea'
 import { hideChannelItems, useInbox, useMarkNotificationsRead } from '../api/useInbox'
 import { itemsOf, unreadCountOf, withKept } from '../lib/inbox-cache'
 import { groupsOf, momentOf, rowTime } from '../lib/inbox-time'
-import { isCallItem, isRemoval, isServerItem, isTaskItem, notificationText } from '../lib/notification-text'
+import {
+    isCallItem,
+    isRemoval,
+    isReportItem,
+    isServerItem,
+    isTaskItem,
+    notificationText
+} from '../lib/notification-text'
 import type { InboxPlaces, Notification } from '../types'
 import { NotificationRow } from './NotificationRow'
 
@@ -203,6 +210,7 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
         all[to]?.focus()
     }
 
+    const reportsProfile = (item: Notification) => item.type === 'report_reviewed' && item.report?.target === 'profile'
     const { message: messagePerson } = useMessagePerson()
     const open = (item: Notification) => (event: MouseEvent<HTMLAnchorElement>) => {
         const place = item.serverId && item.channelId ? places.placeOf(item.serverId, item.channelId) : undefined
@@ -216,6 +224,8 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
             return
         }
         if (!item.readAt && !offline) markRead.mutate({ ids: [item.id] })
+        // A reviewed report about a profile: only read (11 S-MOD-05 › Tương tác); the inbox stays.
+        if (reportsProfile(item)) return void event.preventDefault()
         // Ctrl / ⌘ / Shift: a new tab or window, the inbox stays open.
         if (event.ctrlKey || event.metaKey || event.shiftKey) return
         // A friend now, or a call missed: the DM with them (09 S-DM-03 › Mở từ), opened first when there is
@@ -239,6 +249,13 @@ export default function InboxPanel({ places, onClose }: { places: InboxPlaces; o
             return item.type === 'owner_transferred'
                 ? places.settingsPath(item.serverId)
                 : places.serverPath(item.serverId)
+        }
+        // Reports waiting: the server's Reports page; mine reviewed: the message's channel at its end (not the
+        // message, which may be gone), a profile's: nowhere but read (11 S-MOD-05, 04 S-SET-08).
+        if (isReportItem(item)) {
+            if (!item.serverId || places.inServer(item.serverId) === false) return null
+            if (item.type === 'reports_pending') return places.reportsPath(item.serverId)
+            return item.channelId ? places.channelPath(item.serverId, item.channelId) : '#'
         }
         // A task item always has its task: deleting the task deletes its items (D-200).
         if (isTaskItem(item) && item.taskId) {

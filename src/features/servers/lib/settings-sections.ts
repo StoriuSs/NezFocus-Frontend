@@ -3,7 +3,7 @@ import { channelGroups } from './channel-list'
 import type { Server } from '../types'
 
 /** The pages of the server settings (04 › Khung), in SettingsNav order. */
-export type SettingsSection = 'overview' | 'roles' | 'members' | 'invites' | 'bans'
+export type SettingsSection = 'overview' | 'roles' | 'members' | 'invites' | 'bans' | 'reports'
 
 /**
  * Who sees which page (04 S-SET-01 › Mục nào cho ai, Q2): any one of the
@@ -14,7 +14,9 @@ const SECTIONS: { id: SettingsSection; anyOf: PermissionName[] }[] = [
     { id: 'roles', anyOf: ['MANAGE_ROLES'] },
     { id: 'members', anyOf: ['KICK_MEMBERS', 'BAN_MEMBERS', 'MODERATE_MEMBERS', 'MANAGE_ROLES'] },
     { id: 'invites', anyOf: ['MANAGE_SERVER'] },
-    { id: 'bans', anyOf: ['BAN_MEMBERS'] }
+    { id: 'bans', anyOf: ['BAN_MEMBERS'] },
+    // Báo cáo (S-SET-08, M7): last, for those who receive reports (R2, R3).
+    { id: 'reports', anyOf: ['MANAGE_MESSAGES'] }
 ]
 
 /** The pages they may open, in order; none: no "Server settings" in the server menu. */

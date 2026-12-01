@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
-import { Copy, Link, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from 'lucide-react'
+import { Copy, Flag, Link, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/messaging'
 import {
@@ -19,13 +19,13 @@ export type MenuAnchor = { x: number; y: number } | null
 /**
  * The message menu (S-CHAT-03): Edit (own, `↑`), Reply, Add reaction, Pin
  * or Unpin (MANAGE_MESSAGES) — Copy text, Copy message link — Delete
- * (`danger`). Opened from ⋯, a right-click (at the
+ * (`danger`), with "Báo cáo tin nhắn" just above it on someone else's
+ * message in a server (M7, S-MOD-05). Opened from ⋯, a right-click (at the
  * pointer) or Shift+F10 on the message, the same menu each way, hung from a
  * trigger never clicked itself (like the rail's, C-05). Closing it puts focus
  * back where it was opened from. A row that moves focus on (the composer for
  * Reply, the editor for Edit, the dialog for Delete) runs once the menu has
  * closed: while open, the menu keeps focus inside it.
- * Reports join it in M7.
  */
 export function MessageMenu({
     message,
@@ -46,7 +46,8 @@ export function MessageMenu({
     onReact: () => void
 }) {
     const { t } = useTranslation('messaging')
-    const can = allowedActions(handlers.me, handlers.permissions, message)
+    const can = allowedActions(handlers.me, handlers.permissions, message, !!handlers.report)
+    const report = handlers.report
     const afterClose = useRef<(() => void) | null>(null)
     /** Run once the menu has closed (an item's onSelect only). */
     const later = (action: (message: Message) => void) => {
@@ -114,14 +115,18 @@ export function MessageMenu({
                     <Link aria-hidden='true' />
                     {t('actions.copyLink')}
                 </DropdownMenuItem>
+                {can.report || can.delete ? <DropdownMenuSeparator /> : null}
+                {can.report && report ? (
+                    <DropdownMenuItem onSelect={() => later(report)}>
+                        <Flag aria-hidden='true' />
+                        {t('actions.report')}
+                    </DropdownMenuItem>
+                ) : null}
                 {can.delete ? (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className='text-danger' onSelect={() => later(handlers.askDelete)}>
-                            <Trash2 aria-hidden='true' />
-                            {t('actions.delete')}
-                        </DropdownMenuItem>
-                    </>
+                    <DropdownMenuItem className='text-danger' onSelect={() => later(handlers.askDelete)}>
+                        <Trash2 aria-hidden='true' />
+                        {t('actions.delete')}
+                    </DropdownMenuItem>
                 ) : null}
             </DropdownMenuContent>
         </DropdownMenu>

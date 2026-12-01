@@ -255,8 +255,11 @@
       "roles": "Roles",
       "members": "Members",
       "invites": "Invites",
-      "bans": "Bans"
+      "bans": "Bans",
+      "reports": "Reports"
     },
+    "reportsWaiting_one": "{{count}} report waiting",
+    "reportsWaiting_other": "{{count}} reports waiting",
     "serverGone": "You are no longer in {{name}}",
     "serverGoneView": "View",
     "channelGone": "This channel is no longer available",

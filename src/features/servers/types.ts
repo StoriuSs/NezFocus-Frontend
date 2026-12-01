@@ -68,3 +68,30 @@ export type BanPage = ApiModel<'BanPageResponseDto'>
  * since when, and their icons (mic and camera self-reported, D-206).
  */
 export type RoomPerson = ApiModel<'RoomPersonResponseDto'>
+
+/** What a report is about: a message, or a member's profile in a server. */
+export type ReportAbout = { messageId: string } | { serverId: string; userId: string }
+
+/** A report sent (REQ-SAFE-01, 11 S-MOD-05): a message, or a member's profile in a server. */
+export type CreateReportRequest = ApiModel<'CreateReportRequestDto'>
+
+/** Why someone reports: a message's six reasons, a profile's four (R15, R16). */
+export type ReportReason = CreateReportRequest['reason']
+
+/** One thing reported, as the Reports page shows it (04 S-SET-08, C-51): a copy, its reports, where it stands now. */
+export type ReportTarget = ApiModel<'ReportTargetResponseDto'>
+
+/** One person's report on a target: why, when, and what they wrote; never who (SAFE-01). */
+export type Report = ApiModel<'ReportResponseDto'>
+
+/** What was done to a target, in order: a deletion first, then what was done to the person. */
+export type ReportAction = ApiModel<'ReportActionRequestDto'>
+
+/** Who handled a target, when, from where, and what they did. */
+export type ReportResolution = ApiModel<'ReportResolutionResponseDto'>
+
+/** A page of targets: the open ones 20 at a time, the handled ones by page with their total. */
+export type ReportTargetPage = ApiModel<'ReportTargetPageResponseDto'>
+
+/** How many targets one sees waiting, for each server where there are some (R3). */
+export type ReportCount = ApiModel<'ReportCountResponseDto'>

@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { NavLink, useMatches } from 'react-router-dom'
 import {
     Ban,
+    Flag,
     Bell,
     ChartColumn,
     IdCard,
@@ -26,6 +27,7 @@ import {
     ServerChannelColumn,
     serverSettingsPath,
     settingsSections,
+    useReportCount,
     useServers,
     type SettingsSection
 } from '@/features/servers'
@@ -204,7 +206,8 @@ const SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
     roles: Shield,
     members: Users,
     invites: Link,
-    bans: Ban
+    bans: Ban,
+    reports: Flag
 }
 
 /**
@@ -214,6 +217,8 @@ const SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
 function ServerSettingsColumn({ serverId }: { serverId: string | undefined }) {
     const { t } = useTranslation()
     const server = useServers().data?.find((candidate) => candidate.id === serverId)
+    // "Báo cáo" with the targets waiting (S-SET-08, R3).
+    const waiting = useReportCount(server)
     if (!server) return null
     return (
         <>
@@ -228,6 +233,12 @@ function ServerSettingsColumn({ serverId }: { serverId: string | undefined }) {
                         to={serverSettingsPath(server.id, section)}
                         icon={SECTION_ICONS[section]}
                         rounded='rounded-button'
+                        trailing={section === 'reports' ? <CountBadge count={waiting} /> : undefined}
+                        label={
+                            section === 'reports' && waiting > 0
+                                ? `${t('shell.serverSettings.reports')}, ${t('shell.reportsWaiting', { count: waiting })}`
+                                : undefined
+                        }
                     >
                         {t(`shell.serverSettings.${section}`)}
                     </RowLink>

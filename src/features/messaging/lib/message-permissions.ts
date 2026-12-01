@@ -15,9 +15,20 @@ export interface AllowedActions {
     pin: boolean
     /** MANAGE_MESSAGES, once it is pinned. */
     unpin: boolean
+    /**
+     * "Báo cáo tin nhắn" (REQ-SAFE-01, C-11): someone else's message, not a
+     * system one; where the chat offers reports at all (a server's channel or
+     * room chat, not a DM), and even while timed out (R10).
+     */
+    report: boolean
 }
 
-export function allowedActions(me: string | undefined, permissions: ChatPermissions, message: Message): AllowedActions {
+export function allowedActions(
+    me: string | undefined,
+    permissions: ChatPermissions,
+    message: Message,
+    reports = false
+): AllowedActions {
     const own = !!me && message.type === 'regular' && message.author?.id === me
     return {
         own,
@@ -26,6 +37,7 @@ export function allowedActions(me: string | undefined, permissions: ChatPermissi
         delete: permissions.manage || (own && permissions.deleteOwn),
         react: permissions.addReactions,
         pin: permissions.pins && !message.pinned,
-        unpin: permissions.pins && message.pinned
+        unpin: permissions.pins && message.pinned,
+        report: reports && !own && message.type === 'regular' && !!message.author
     }
 }

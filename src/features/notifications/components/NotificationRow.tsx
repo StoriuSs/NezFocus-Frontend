@@ -5,6 +5,7 @@ import {
     AtSign,
     Check,
     Crown,
+    Flag,
     ListChecks,
     PhoneMissed,
     Reply,
@@ -20,7 +21,14 @@ import { IconButton } from '@/components/ui/icon-button'
 import { WithTooltip } from '@/components/ui/tooltip'
 import { ProfileTrigger } from '@/features/users'
 import { cn } from '@/lib/utils'
-import { isCallItem, isRemoval, isServerItem, sentences, type NotificationText } from '../lib/notification-text'
+import {
+    isCallItem,
+    isRemoval,
+    isReportItem,
+    isServerItem,
+    sentences,
+    type NotificationText
+} from '../lib/notification-text'
 import type { Notification } from '../types'
 
 /**
@@ -40,7 +48,9 @@ const SYSTEM_ICONS = {
     task_reminder: AlarmClock,
     task_unassigned: UserX,
     owner_transferred: Crown,
-    moderation: ShieldAlert
+    moderation: ShieldAlert,
+    reports_pending: Flag,
+    report_reviewed: Flag
 } as const
 
 export interface NotificationRowProps {
@@ -147,7 +157,7 @@ export function NotificationRow({
     const name = item.actor?.displayName ?? item.actor?.username
     // A server item's words are sentences of their own, a missed call's too; a message's follow who said it.
     const head =
-        isServerItem(item) || isCallItem(item)
+        isServerItem(item) || isCallItem(item) || isReportItem(item)
             ? sentences(text.title, text.content)
             : text.content
               ? `${text.title}: ${text.content}`

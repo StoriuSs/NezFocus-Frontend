@@ -32,7 +32,9 @@ const PLACES: InboxPlaces = {
     messagePath: (serverId, channelId, messageId) => `/channels/${serverId}/${channelId}/${messageId}`,
     inServer: () => true,
     serverPath: (serverId) => `/channels/${serverId}`,
-    settingsPath: (serverId) => `/servers/${serverId}/settings`
+    settingsPath: (serverId) => `/servers/${serverId}/settings`,
+    reportsPath: (serverId) => `/servers/${serverId}/settings/reports?tab=open`,
+    channelPath: (serverId, channelId) => `/channels/${serverId}/${channelId}`
 }
 const LAN = { id: 'lan', username: 'lan.pham', displayName: 'Lan', avatarUrl: null }
 let made = 0
@@ -46,6 +48,7 @@ const item = (more: Partial<Notification> = {}): Notification => ({
     taskId: null,
     note: null,
     call: null,
+    report: null,
     task: null,
     server: null,
     reason: 'user',

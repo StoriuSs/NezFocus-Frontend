@@ -5,6 +5,7 @@ import { lazy } from 'react'
  * channel page are loaded lazily from their files.
  */
 export { useServers } from './api/useServers'
+export { useReportCount } from './api/useReports'
 export { useCreateServerDialog } from './create-server.store'
 export { useChannelDialogs } from './channel-dialogs.store'
 export { ServerChannelColumn } from './components/channel-list/ServerChannelColumn'

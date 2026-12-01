@@ -22,3 +22,9 @@ export const isFriendItem = (item: Notification) => item.type === 'friend_reques
 
 /** A call to me missed (REQ-SOCIAL-06): about its caller, in our DM, no server. */
 export const isCallItem = (item: Notification) => item.type === 'missed_call'
+
+/**
+ * A report item (D-112, D-113): reports waiting in a server (a moderator's),
+ * or mine reviewed (a reporter's); no one is its subject.
+ */
+export const isReportItem = (item: Notification) => item.type === 'reports_pending' || item.type === 'report_reviewed'

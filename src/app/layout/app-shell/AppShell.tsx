@@ -11,6 +11,7 @@ import { useCreateServerDialog } from '@/features/servers/create-server.store'
 import { useChannelDialogs } from '@/features/servers/channel-dialogs.store'
 import { useInviteDialogs } from '@/features/servers/invite-dialogs.store'
 import { useMembershipDialogs } from '@/features/servers/membership-dialogs.store'
+import { useReportDialog } from '@/features/servers/report-dialog.store'
 import { useServerRemovals } from '@/features/servers/server-removals.store'
 import { useQuickSwitcher } from '@/features/servers/quick-switcher.store'
 import { useHostLeave } from '@/features/study/host-leave.store'
@@ -78,6 +79,8 @@ const InviteDialog = lazy(() => import('@/features/servers/components/invites/In
 const JoinInviteDialog = lazy(() => import('@/features/servers/components/invites/JoinInviteDialog'))
 // Leave, hand over, delete (S-SRV-04, S-SET-07); the password step inside loads on its own.
 const MembershipDialogs = lazy(() => import('@/features/servers/components/membership/MembershipDialogs'))
+// Reporting a message or a profile (11 S-MOD-05), loaded the first time one is reported.
+const ReportDialog = lazy(() => import('@/features/servers/components/reports/ReportDialog'))
 // Kicked or banned while open (11 S-MOD-02), loaded when the first one comes.
 const RemovedDialog = lazy(() => import('@/features/servers/components/membership/RemovedDialog'))
 // "Rời phòng?" of a session's Host (07 S-ROOM-04, D-44, D-50, D-77), loaded the first time asked.
@@ -147,6 +150,7 @@ export default function AppShell() {
     const inviting = useInviteDialogs((state) => state.invite !== null)
     const joiningByInvite = useInviteDialogs((state) => state.join !== null)
     const membershipDialog = useMembershipDialogs((state) => state.open !== null)
+    const reporting = useReportDialog((state) => state.open !== null)
     const removed = useServerRemovals((state) => state.queue.length > 0)
     const askingHost = useHostLeave((state) => state.asking !== null)
     const askingSoloYield = useSoloYield((state) => state.asking !== null)
@@ -324,6 +328,11 @@ export default function AppShell() {
             {membershipDialog ? (
                 <Suspense fallback={null}>
                     <MembershipDialogs />
+                </Suspense>
+            ) : null}
+            {reporting ? (
+                <Suspense fallback={null}>
+                    <ReportDialog />
                 </Suspense>
             ) : null}
             {askingHost ? (

@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormMessage } from '@/components/form/FormMessage'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
     Dialog,
     DialogContent,
@@ -26,6 +27,7 @@ import { endsAt } from '@/lib/time-zones'
 import { cn } from '@/lib/utils'
 import { settingsCache } from '@/features/users'
 import { useBanMember, useKickMember, useTimeoutMember } from '../../../api/useModeration'
+import { useResolveReport } from '../../../api/useReports'
 import { refusedRule } from '../../../lib/layout-error'
 import {
     type Blocked,
@@ -37,10 +39,25 @@ import {
     TIMEOUT_SECONDS,
     type TimeoutSeconds
 } from '../../../lib/moderation'
-import type { ServerMember } from '../../../types'
+import type { ReportAction, ServerMember } from '../../../types'
 import { useMemberName } from '../../../hooks/useMemberName'
 
 export type Moderation = 'timeout' | 'kick' | 'ban'
+
+/**
+ * A moderation dialog opened from a report's card (04 S-SET-08 `act-dialog`,
+ * R14): it handles the target (`POST /report-targets/{id}/resolve`) instead
+ * of acting on the member alone, with "Xóa cả tin bị báo cáo" (ticked) while
+ * the message is there. `resolvedFirst` reads who handled it first from a
+ * refusal (REPORT-EDGE `resolved-during-dialog`): said in the dialog, the
+ * action off, the box gone; null for any other failure.
+ */
+export interface ReportResolve {
+    targetId: string
+    message: boolean
+    onResolved: (actions: ReportAction[]) => void
+    resolvedFirst: (error: unknown) => ReactNode | null
+}
 
 /** Why a dialog's action failed (04 › Lỗi gửi hộp thoại); all but `failed` leave nothing to retry. */
 type Failure = 'failed' | 'outranked' | 'gone' | 'admin'
@@ -117,6 +134,7 @@ function ModerationDialog({
     submit,
     danger,
     pending,
+    notice,
     onSubmit,
     onClose
 }: {
@@ -124,6 +142,8 @@ function ModerationDialog({
     body: string
     children: ReactNode
     failure: Failure | null
+    /** Handled by someone else first (a report's dialog): said neutrally, nothing to send. */
+    notice?: ReactNode
     name: string
     submit: string
     danger: boolean
@@ -132,7 +152,7 @@ function ModerationDialog({
     onClose: () => void
 }) {
     const { t } = useTranslation('servers')
-    const blocked = stopsSending(failure)
+    const blocked = stopsSending(failure) || !!notice
     const content = useRef<HTMLDivElement>(null)
     const cancel = useRef<HTMLButtonElement>(null)
     return (
@@ -154,7 +174,10 @@ function ModerationDialog({
                     <DialogDescription>{body}</DialogDescription>
                 </DialogHeader>
                 {children}
-                {failure ? <FormMessage tone='danger'>{t(`members.dialog.${failure}`, { name })}</FormMessage> : null}
+                {notice ? <FormMessage tone='neutral'>{notice}</FormMessage> : null}
+                {failure && !notice ? (
+                    <FormMessage tone='danger'>{t(`members.dialog.${failure}`, { name })}</FormMessage>
+                ) : null}
                 <DialogFooter>
                     <Button ref={cancel} type='button' variant='text' disabled={pending} onClick={onClose}>
                         {t('members.dialog.cancel')}
@@ -174,6 +197,55 @@ function ModerationDialog({
     )
 }
 
+/** "Xóa cả tin bị báo cáo" (R14): ticked first, right above the reason. */
+function DeleteToo({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+    const { t } = useTranslation('servers')
+    const id = useId()
+    return (
+        <div className='flex items-center gap-2'>
+            <Checkbox id={id} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+            <label htmlFor={id} className='cursor-pointer text-body-sm text-text-primary'>
+                {t('reports.page.deleteAlso')}
+            </label>
+        </div>
+    )
+}
+
+/**
+ * What a report's dialog adds (R14): the box while the message is there and
+ * no one handled it first, and the send through the target; null outside a
+ * report.
+ */
+function useReportSend(serverId: string, report: ReportResolve | undefined) {
+    const resolve = useResolveReport(serverId)
+    const [deleteToo, setDeleteToo] = useState(true)
+    const [first, setFirst] = useState<ReactNode>(null)
+    if (!report) return null
+    const withDelete = report.message && deleteToo && !first
+    return {
+        pending: resolve.isPending,
+        first,
+        box: report.message && !first ? <DeleteToo checked={deleteToo} onChange={setDeleteToo} /> : null,
+        send(action: ReportAction, reason: string | null, onClose: () => void, onFailure: (failure: Failure) => void) {
+            const actions: ReportAction[] = [...(withDelete ? [{ type: 'delete_message' as const }] : []), action]
+            resolve.mutate(
+                { targetId: report.targetId, actions, reason },
+                {
+                    onSuccess: () => {
+                        report.onResolved(actions)
+                        onClose()
+                    },
+                    onError: (error) => {
+                        const said = report.resolvedFirst(error)
+                        if (said) setFirst(said)
+                        else onFailure(failureOf(error))
+                    }
+                }
+            )
+        }
+    }
+}
+
 /** A length from the list and a reason the field already stops at 512: nothing to refuse. */
 const timeoutSchema = z.object({ seconds: z.custom<TimeoutSeconds>(), reason: z.string() })
 
@@ -188,11 +260,13 @@ function TimeoutDialog({
     serverId,
     member,
     blocked,
+    report,
     onClose
 }: {
     serverId: string
     member: ServerMember
     blocked: Blocked
+    report?: ReportResolve
     onClose: () => void
 }) {
     const { t, i18n } = useTranslation('servers')
@@ -200,6 +274,8 @@ function TimeoutDialog({
     // Read only: the AppShell loads the account's settings as the app opens.
     const timeZone = useQuery(settingsCache).data?.timezone
     const timeout = useTimeoutMember(serverId)
+    const viaReport = useReportSend(serverId, report)
+    const pending = viaReport ? viaReport.pending : timeout.isPending
     const { control, handleSubmit } = useForm<TimeoutValues>({
         resolver: zodResolver(timeoutSchema),
         defaultValues: { seconds: DEFAULT_TIMEOUT, reason: '' }
@@ -214,6 +290,10 @@ function TimeoutDialog({
     // The callbacks of mutate(), as Mời ra and Cấm: a dialog gone meanwhile says nothing.
     const send = handleSubmit((values) => {
         setRefused(null)
+        if (viaReport) {
+            const reason = values.reason.trim() || null
+            return viaReport.send({ type: 'timeout', seconds: values.seconds }, reason, onClose, setRefused)
+        }
         timeout.mutate(
             { userId: member.userId, seconds: values.seconds, reason: values.reason.trim() || null },
             {
@@ -227,7 +307,7 @@ function TimeoutDialog({
     })
     // Ctrl + Enter in the reason sends too: not while one is out, nor what the button keeps off.
     const submit = () => {
-        if (!timeout.isPending && !stopsSending(failure)) void send()
+        if (!pending && !stopsSending(failure) && !viaReport?.first) void send()
     }
 
     return (
@@ -238,7 +318,8 @@ function TimeoutDialog({
             name={name}
             submit={t('members.dialog.timeoutSubmit')}
             danger={false}
-            pending={timeout.isPending}
+            pending={pending}
+            notice={viaReport?.first}
             onSubmit={submit}
             onClose={onClose}
         >
@@ -265,6 +346,7 @@ function TimeoutDialog({
                         : t('members.dialog.endsToday', { time: ends.time })}
                 </p>
             </div>
+            {viaReport?.box}
             <Controller
                 control={control}
                 name='reason'
@@ -285,18 +367,22 @@ function RemoveDialog({
     serverId,
     member,
     blocked,
+    report,
     onClose
 }: {
     kind: 'kick' | 'ban'
     serverId: string
     member: ServerMember
     blocked: Blocked
+    report?: ReportResolve
     onClose: () => void
 }) {
     const { t } = useTranslation('servers')
     const kick = useKickMember(serverId)
     const ban = useBanMember(serverId)
     const action = kind === 'kick' ? kick : ban
+    const viaReport = useReportSend(serverId, report)
+    const pending = viaReport ? viaReport.pending : action.isPending
     const [reason, setReason] = useState('')
     const [days, setDays] = useState<DeleteMessageDays>(0)
     const [refused, setRefused] = useState<Failure | null>(null)
@@ -305,8 +391,13 @@ function RemoveDialog({
     const daysId = useId()
 
     function submit() {
-        if (action.isPending || stopsSending(failure)) return
+        if (pending || stopsSending(failure) || viaReport?.first) return
         setRefused(null)
+        if (viaReport) {
+            const reportAction: ReportAction =
+                kind === 'kick' ? { type: 'kick' } : { type: 'ban', deleteMessageDays: days }
+            return viaReport.send(reportAction, reason.trim() || null, onClose, setRefused)
+        }
         const removal = { userId: member.userId, reason: reason.trim() || null }
         const after = {
             onSuccess: () => {
@@ -327,7 +418,8 @@ function RemoveDialog({
             name={name}
             submit={t(`members.dialog.${kind}Submit`)}
             danger
-            pending={action.isPending}
+            pending={pending}
+            notice={viaReport?.first}
             onSubmit={submit}
             onClose={onClose}
         >
@@ -346,6 +438,7 @@ function RemoveDialog({
                     />
                 </div>
             ) : null}
+            {viaReport?.box}
             <ReasonField name={name} value={reason} onChange={setReason} onSubmit={submit} />
         </ModerationDialog>
     )
@@ -354,22 +447,34 @@ function RemoveDialog({
 /**
  * The dialog of one row's ⋯ choice, on the person as last read: `blocked`
  * when they came to outrank them meanwhile (04 SET-EDGE `target-outranked`),
- * said at once, the action off.
+ * said at once, the action off. From a report's card, `report` handles the
+ * target with it (R14).
  */
 export function ModerationDialogFor({
     kind,
     serverId,
     member,
     blocked,
+    report,
     onClose
 }: {
     kind: Moderation
     serverId: string
     member: ServerMember
     blocked: Blocked
+    report?: ReportResolve
     onClose: () => void
 }) {
     if (kind === 'timeout')
-        return <TimeoutDialog serverId={serverId} member={member} blocked={blocked} onClose={onClose} />
-    return <RemoveDialog kind={kind} serverId={serverId} member={member} blocked={blocked} onClose={onClose} />
+        return <TimeoutDialog serverId={serverId} member={member} blocked={blocked} report={report} onClose={onClose} />
+    return (
+        <RemoveDialog
+            kind={kind}
+            serverId={serverId}
+            member={member}
+            blocked={blocked}
+            report={report}
+            onClose={onClose}
+        />
+    )
 }

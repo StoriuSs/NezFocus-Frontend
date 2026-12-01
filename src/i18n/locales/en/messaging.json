@@ -75,7 +75,8 @@
     "copyFailed": "Couldn't copy",
     "react": "Add reaction",
     "pin": "Pin",
-    "unpin": "Unpin"
+    "unpin": "Unpin",
+    "report": "Report message"
   },
   "edit": {
     "label": "Edit message",

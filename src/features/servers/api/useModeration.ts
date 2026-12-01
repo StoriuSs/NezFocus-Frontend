@@ -7,8 +7,8 @@ import type { PageSize } from './roles.api'
 import { serverKeys } from './keys'
 import { aboutGonePlace } from '@/lib/gone-places'
 
-/** After one: the members, how many hold each role, and the bans. */
-function reload(queryClient: QueryClient, serverId: string): Promise<unknown> {
+/** After one: the members, how many hold each role, and the bans (a report handled with one, too). */
+export function reload(queryClient: QueryClient, serverId: string): Promise<unknown> {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: serverKeys.members(serverId) }),
         queryClient.invalidateQueries({ queryKey: serverKeys.roles(serverId) }),
@@ -21,7 +21,7 @@ function reload(queryClient: QueryClient, serverId: string): Promise<unknown> {
  * server go by (`owner-alone`, D-161). Not awaited: the dialog closes without
  * waiting for the heaviest read.
  */
-function recount(queryClient: QueryClient) {
+export function recount(queryClient: QueryClient) {
     void queryClient.invalidateQueries({ queryKey: serverKeys.list() })
 }
 

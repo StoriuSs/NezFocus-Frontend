@@ -27,6 +27,7 @@ const mention = (more: Partial<Notification> = {}): Notification => ({
     taskId: null,
     note: null,
     call: null,
+    report: null,
     task: null,
     server: null,
     reason: 'user',

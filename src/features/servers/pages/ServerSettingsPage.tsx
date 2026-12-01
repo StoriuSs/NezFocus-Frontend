@@ -18,6 +18,7 @@ import { ServerIconSetting } from '../components/settings/ServerIconSetting'
 import { ServerNameForm } from '../components/settings/ServerNameForm'
 import { WelcomeChannelSetting } from '../components/settings/WelcomeChannelSetting'
 import { OwnerSettings } from '../components/settings/OwnerSettings'
+import { ReportsSettings } from '../components/reports/ReportsSettings'
 import type { Server } from '../types'
 
 /** Says why the page moved, once (an id: StrictMode runs effects twice). */
@@ -29,7 +30,7 @@ function Lost({ to, message }: { to: string; message: string }) {
 }
 
 /**
- * The server settings (04 › Khung, S-SET-01 → S-SET-04): `/servers/{id}/settings/{section}`,
+ * The server settings (04 › Khung, S-SET-01 → S-SET-04, S-SET-08): `/servers/{id}/settings/{section}`,
  * and one role at `/settings/roles/{roleId}` (S-SET-02 `edit-role`),
  * beside SettingsNav. Without a section, the first page they may open (Q2).
  * A page they may not open (any more) goes to the first one they may, with
@@ -68,6 +69,7 @@ export default function ServerSettingsPage() {
             {section === 'members' ? <MembersSettings server={server} /> : null}
             {section === 'invites' ? <InvitesSettings server={server} /> : null}
             {section === 'bans' ? <BansSettings server={server} /> : null}
+            {section === 'reports' ? <ReportsSettings server={server} /> : null}
         </ShellPage>
     )
 }

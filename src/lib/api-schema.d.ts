@@ -1914,6 +1914,104 @@ export interface paths {
         patch?: never
         trace?: never
     }
+    '/api/v1/reports/recipients': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        /** Whether a report of this would reach anyone (D-113): the dialog asks as it opens. */
+        get: operations['ReportsController_recipients_v1']
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/reports': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        /**
+         * Report a message or a profile. The same answer for a thing one reported
+         *     already while it waits (R9): nothing says what the queue holds.
+         *     REPORT_NO_RECIPIENT when no one would see it (D-113); 429 with
+         *     `reason: "reports"` past 20 a day.
+         */
+        post: operations['ReportsController_report_v1']
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/me/report-counts': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        /** Per server where I receive reports and some wait, how many things (D-260). */
+        get: operations['ReportsController_counts_v1']
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/servers/{serverId}/report-targets': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        /**
+         * `open`: the things waiting, oldest first report first, 20 at a time
+         *     after `after` (R22). `resolved`: those handled, the last first, by page.
+         */
+        get: operations['ReportTargetsController_list_v1']
+        put?: never
+        post?: never
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
+    '/api/v1/report-targets/{targetId}/resolve': {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        get?: never
+        put?: never
+        /**
+         * Handle one thing once (D-260): "ignore", or the message deleted and /
+         *     or one thing done to its person, through servers' and messaging's own
+         *     commands and rules. REPORT_ALREADY_RESOLVED, with who and what, when
+         *     someone was first.
+         */
+        post: operations['ReportTargetsController_resolve_v1']
+        delete?: never
+        options?: never
+        head?: never
+        patch?: never
+        trace?: never
+    }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -3268,6 +3366,12 @@ export interface components {
         NotificationCallResponseDto: {
             video: boolean
         }
+        NotificationReportResponseDto: {
+            /** @enum {string} */
+            target: 'message' | 'profile'
+            /** @description The name the person showed when reported; null for an account deleted then. */
+            person_name: string | null
+        }
         NotificationResponseDto: {
             /** @enum {string} */
             type:
@@ -3281,6 +3385,8 @@ export interface components {
                 | 'friend_request'
                 | 'friend_accepted'
                 | 'missed_call'
+                | 'reports_pending'
+                | 'report_reviewed'
             actor: components['schemas']['NotificationActorResponseDto'] | null
             /**
              * @description A mention: by name, a role, @everyone or @here; null for a reply.
@@ -3292,6 +3398,8 @@ export interface components {
             server: components['schemas']['NotificationServerResponseDto'] | null
             /** @description A missed call: whether it was video; null for every other item (D-255 3). */
             call: components['schemas']['NotificationCallResponseDto'] | null
+            /** @description A report reviewed: what was reported and whose; null for every other item (D-264). */
+            report: components['schemas']['NotificationReportResponseDto'] | null
             /**
              * Format: date-time
              * @description Null while unread.
@@ -3738,6 +3846,176 @@ export interface components {
             current: components['schemas']['CallResponseDto'] | null
             /** @description The calls ringing to me, oldest first, at most two (the cards). */
             incoming: components['schemas']['CallResponseDto'][]
+        }
+        ReportRecipientsResponseDto: {
+            has_recipient: boolean
+        }
+        CreateReportRequestDto: {
+            /** @enum {string} */
+            reason:
+                | 'spam'
+                | 'cheating'
+                | 'harassment'
+                | 'sensitive'
+                | 'scam'
+                | 'other'
+                | 'offensive_profile'
+                | 'impersonation'
+            /**
+             * Format: uuid
+             * @description The message reported; or leave it out and name a profile.
+             */
+            message_id?: string
+            /**
+             * Format: uuid
+             * @description A profile: the server it is reported in.
+             */
+            server_id?: string
+            /**
+             * Format: uuid
+             * @description A profile: whose.
+             */
+            user_id?: string
+            /** @description Up to 500 characters, required with "other" (trimmed). */
+            description?: string
+        }
+        ReportCountResponseDto: {
+            server_id: string
+            open: number
+        }
+        ReportCountsResponseDto: {
+            items: components['schemas']['ReportCountResponseDto'][]
+        }
+        ReportMentionedUserResponseDto: {
+            id: string
+            username: string | null
+            display_name: string | null
+        }
+        ReportFileResponseDto: {
+            id: string
+            filename: string
+            size: number
+            content_type: string
+            width: number | null
+            height: number | null
+            url: string
+            download_url: string
+            thumbnail_url: string | null
+        }
+        ReportMessageResponseDto: {
+            mention_users: components['schemas']['ReportMentionedUserResponseDto'][]
+            files: components['schemas']['ReportFileResponseDto'][]
+            /** Format: date-time */
+            edited_at: string | null
+            content: string
+            /** Format: date-time */
+            created_at: string
+        }
+        ReportResponseDto: {
+            /** @enum {string} */
+            reason:
+                | 'spam'
+                | 'cheating'
+                | 'harassment'
+                | 'sensitive'
+                | 'scam'
+                | 'other'
+                | 'offensive_profile'
+                | 'impersonation'
+            id: string
+            description: string | null
+            /** Format: date-time */
+            created_at: string
+        }
+        ReportPersonResponseDto: {
+            id: string
+            username: string | null
+            display_name: string | null
+            avatar_url: string | null
+        }
+        ReportActionResponseDto: {
+            /** @enum {string} */
+            type: 'ignore' | 'delete_message' | 'timeout' | 'kick' | 'ban'
+            seconds?: number
+            delete_message_days?: number
+        }
+        ReportResolutionResponseDto: {
+            /** @description Null: a ban's job from before who banned was kept, or an account gone. */
+            by: components['schemas']['ReportPersonResponseDto'] | null
+            /** @enum {string} */
+            via: 'report' | 'channel' | 'ban'
+            actions: components['schemas']['ReportActionResponseDto'][]
+            /** Format: date-time */
+            at: string
+        }
+        ReportNowResponseDto: {
+            /**
+             * @description A message: still there, edited, or deleted; null for a profile.
+             * @enum {string|null}
+             */
+            message: 'present' | 'edited' | 'deleted' | null
+            /** @enum {string} */
+            member: 'present' | 'timed_out' | 'left' | 'deleted'
+            /** Format: date-time */
+            timeout_until: string | null
+            profile_changed: boolean
+            /** @description Their name now; null once deleted. */
+            display_name: string | null
+        }
+        ReportActResponseDto: {
+            timeout: boolean
+            kick: boolean
+            ban: boolean
+        }
+        ReportTargetResponseDto: {
+            /** @enum {string} */
+            kind: 'message' | 'profile'
+            /** @enum {string} */
+            status: 'open' | 'dismissed' | 'actioned'
+            message: components['schemas']['ReportMessageResponseDto'] | null
+            reports: components['schemas']['ReportResponseDto'][]
+            resolution: components['schemas']['ReportResolutionResponseDto'] | null
+            id: string
+            channel_id: string | null
+            message_id: string | null
+            person: components['schemas']['ReportPersonResponseDto']
+            bio: string | null
+            now: components['schemas']['ReportNowResponseDto']
+            act: components['schemas']['ReportActResponseDto']
+            /**
+             * Format: date-time
+             * @description When it was first reported.
+             */
+            created_at: string
+        }
+        ReportTargetPageResponseDto: {
+            items: components['schemas']['ReportTargetResponseDto'][]
+            has_more: boolean
+            /** @description How many handled things the viewer sees; null for the open list. */
+            total: number | null
+        }
+        ReportResolvedResponseDto: {
+            /** @enum {string} */
+            status: 'dismissed' | 'actioned'
+            actions: components['schemas']['ReportActionResponseDto'][]
+        }
+        ReportActionRequestDto: {
+            /** @enum {string} */
+            type: 'ignore' | 'delete_message' | 'timeout' | 'kick' | 'ban'
+            /**
+             * @description A timeout's length, one of servers' six (REQ-ROLE-04).
+             * @enum {number}
+             */
+            seconds?: 60 | 300 | 600 | 3600 | 86400 | 604800
+            /**
+             * @description A ban: delete the person's messages of the last 0, 1 or 7 days (D-181).
+             * @enum {number}
+             */
+            delete_message_days?: 0 | 1 | 7
+        }
+        ResolveReportTargetRequestDto: {
+            actions: components['schemas']['ReportActionRequestDto'][]
+            reason?: string
         }
     }
     responses: never
@@ -7251,6 +7529,145 @@ export interface operations {
                     'application/json': {
                         meta: components['schemas']['ApiResponseMetaDto']
                         data: components['schemas']['MyCallResponseDto']
+                    }
+                }
+            }
+        }
+    }
+    ReportsController_recipients_v1: {
+        parameters: {
+            query?: {
+                messageId?: string
+                serverId?: string
+                userId?: string
+            }
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        requestBody?: never
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: components['schemas']['ReportRecipientsResponseDto']
+                    }
+                }
+            }
+        }
+    }
+    ReportsController_report_v1: {
+        parameters: {
+            query?: never
+            header: {
+                /** @description UUID identifying one user intent */
+                'Idempotency-Key': string
+            }
+            path?: never
+            cookie?: never
+        }
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateReportRequestDto']
+            }
+        }
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: null
+                    }
+                }
+            }
+        }
+    }
+    ReportsController_counts_v1: {
+        parameters: {
+            query?: never
+            header?: never
+            path?: never
+            cookie?: never
+        }
+        requestBody?: never
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: components['schemas']['ReportCountsResponseDto']
+                    }
+                }
+            }
+        }
+    }
+    ReportTargetsController_list_v1: {
+        parameters: {
+            query: {
+                status: 'open' | 'resolved'
+                /** @description open: the last target already shown. */
+                after?: string
+                /** @description resolved: the page, from 1. */
+                page?: number
+                limit?: 10 | 50 | 100
+            }
+            header?: never
+            path: {
+                serverId: string
+            }
+            cookie?: never
+        }
+        requestBody?: never
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: components['schemas']['ReportTargetPageResponseDto']
+                    }
+                }
+            }
+        }
+    }
+    ReportTargetsController_resolve_v1: {
+        parameters: {
+            query?: never
+            header: {
+                /** @description UUID identifying one user intent */
+                'Idempotency-Key': string
+            }
+            path: {
+                targetId: string
+            }
+            cookie?: never
+        }
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['ResolveReportTargetRequestDto']
+            }
+        }
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown
+                }
+                content: {
+                    'application/json': {
+                        meta: components['schemas']['ApiResponseMetaDto']
+                        data: components['schemas']['ReportResolvedResponseDto']
                     }
                 }
             }

@@ -26,7 +26,8 @@ const TAG_ICON = { friend: UserCheck, outgoing: Send, blocked: Ban } as const
  *
  * `lead`: before them (the popover's "Message"). `moderation`: a server's
  * items in ⋯ (the popover in a server, 04 S-SET-03), set apart above
- * "Block" (09 › S-CHAT-05).
+ * "Block" (09 › S-CHAT-05). `report`: "Báo cáo hồ sơ", right above "Block"
+ * (the popover in a server, not of oneself: 11 S-MOD-05).
  */
 export function ProfileActions({
     person,
@@ -35,7 +36,8 @@ export function ProfileActions({
     offline,
     moves,
     lead,
-    moderation
+    moderation,
+    report
 }: {
     person: SocialPerson
     name: string
@@ -44,6 +46,7 @@ export function ProfileActions({
     moves: PersonMoves
     lead?: ReactNode
     moderation?: ReactNode
+    report?: ReactNode
 }) {
     const { t } = useTranslation('social')
     const action = profileAction(relationship)
@@ -118,9 +121,10 @@ export function ProfileActions({
                         <>
                             {undo ? <DropdownMenuSeparator /> : null}
                             {moderation}
-                            {menu.block ? <DropdownMenuSeparator /> : null}
+                            {report || menu.block ? <DropdownMenuSeparator /> : null}
                         </>
                     ) : null}
+                    {report}
                     {menu.block ? (
                         <DropdownMenuItem
                             disabled={off}

@@ -75,7 +75,8 @@
     "copyFailed": "Không sao chép được",
     "react": "Thêm cảm xúc",
     "pin": "Ghim",
-    "unpin": "Bỏ ghim"
+    "unpin": "Bỏ ghim",
+    "report": "Báo cáo tin nhắn"
   },
   "edit": {
     "label": "Sửa tin nhắn",

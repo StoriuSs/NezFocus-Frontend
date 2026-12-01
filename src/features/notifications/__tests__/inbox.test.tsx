@@ -74,6 +74,7 @@ const mention = (n: number, name: string, content: string, more: Partial<Notific
     taskId: null,
     note: null,
     call: null,
+    report: null,
     task: null,
     server: null,
     reason: 'user',
@@ -201,7 +202,9 @@ const PLACES: InboxPlaces = {
     messagePath: (serverId, channelId, messageId) => `/channels/${serverId}/${channelId}/${messageId}`,
     inServer: () => true,
     serverPath: (serverId) => `/channels/${serverId}`,
-    settingsPath: (serverId) => `/servers/${serverId}/settings`
+    settingsPath: (serverId) => `/servers/${serverId}/settings`,
+    reportsPath: (serverId) => `/servers/${serverId}/settings/reports?tab=open`,
+    channelPath: (serverId, channelId) => `/channels/${serverId}/${channelId}`
 }
 
 function WhereAmI() {
@@ -909,5 +912,54 @@ describe('Cuộc gọi nhỡ trong hộp thư (06 C-29, REQ-SOCIAL-06, D-255 3)'
         expect(dmsApi.openDm).toHaveBeenCalledWith('binh', expect.any(String))
         await waitFor(() => expect(where()).toBe('/dm/dm-binh'))
         expect(onClose).toHaveBeenCalled()
+    })
+})
+
+describe('Mục báo cáo trong hộp thư (06, 04 S-SET-08 `inbox-notice`, 11 S-MOD-05 `reviewed`)', () => {
+    const server = { name: 'Nhóm đồ án Mobile', action: null, timeoutUntil: null, reason: null }
+    const pending = mention(40, '', '', {
+        type: 'reports_pending',
+        channelId: null,
+        messageId: null,
+        reason: null,
+        message: null,
+        actor: null,
+        server,
+        createdAt: today('20:07')
+    })
+    const reviewed = (n: number, target: 'message' | 'profile'): Notification =>
+        mention(n, '', '', {
+            type: 'report_reviewed',
+            channelId: target === 'message' ? HOI_DAP_ND : null,
+            messageId: null,
+            reason: null,
+            message: null,
+            actor: null,
+            server,
+            report: { target, personName: target === 'message' ? 'Khánh' : 'Lan' },
+            createdAt: today('21:46')
+        })
+
+    it("opens the Reports page from reports waiting, and a reviewed message's channel at its end", async () => {
+        notificationsApi.fetchNotifications.mockResolvedValue(page([reviewed(41, 'message'), pending], 2))
+        const { container } = renderInbox()
+        expect(await screen.findByRole('link', { name: /Có báo cáo mới cần xem ở Nhóm đồ án Mobile/ })).toHaveAttribute(
+            'href',
+            `/servers/${ND}/settings/reports?tab=open`
+        )
+        const message = row(/Báo cáo của bạn về tin nhắn của Khánh đã được xem xét/)
+        expect(message).toHaveAttribute('href', `/channels/${ND}/${HOI_DAP_ND}`)
+        // A square of its type, no one's avatar (C-29).
+        expect(message.closest('article')!.querySelector('[data-type-square]')).not.toBeNull()
+        await expectNoA11yViolations(container)
+    })
+
+    it('only reads a reviewed profile: nowhere to go, the inbox stays (11 S-MOD-05 › Tương tác)', async () => {
+        notificationsApi.fetchNotifications.mockResolvedValue(page([reviewed(42, 'profile')], 1))
+        const { onClose } = renderInbox({ closes: true })
+        await userEvent.click(await screen.findByRole('link', { name: /về hồ sơ của Lan đã được xem xét/ }))
+        expect(notificationsApi.markNotificationsRead).toHaveBeenCalledWith({ ids: [id(42)] })
+        expect(onClose).not.toHaveBeenCalled()
+        expect(where()).toBe('/tasks')
     })
 })

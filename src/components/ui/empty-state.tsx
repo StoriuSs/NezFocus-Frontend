@@ -17,7 +17,8 @@ export function EmptyState({
 }: {
     mascot?: ReactNode
     title: string
-    children: ReactNode
+    /** The sentence under the title; none: the title alone. */
+    children?: ReactNode
     actions?: ReactNode
     size?: 'page' | 'inline'
     className?: string
@@ -35,7 +36,9 @@ export function EmptyState({
             >
                 {title}
             </h2>
-            <p className={cn('mt-2 text-text-secondary', inline ? 'text-body-sm' : 'text-body')}>{children}</p>
+            {children ? (
+                <p className={cn('mt-2 text-text-secondary', inline ? 'text-body-sm' : 'text-body')}>{children}</p>
+            ) : null}
             {actions ? <div className='mt-6 flex flex-wrap justify-center gap-3'>{actions}</div> : null}
         </section>
     )

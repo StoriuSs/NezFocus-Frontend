@@ -84,4 +84,8 @@ export interface InboxPlaces {
     serverPath: (serverId: string) => string
     /** A server's settings (a handed server's item). */
     settingsPath: (serverId: string) => string
+    /** A server's Reports page at "Đang chờ" (a `reports_pending` item, 04 S-SET-08). */
+    reportsPath: (serverId: string) => string
+    /** A channel's page at its end (a reviewed report about a message: the message may be gone, 11 S-MOD-05). */
+    channelPath: (serverId: string, channelId: string) => string
 }

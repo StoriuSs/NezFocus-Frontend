@@ -131,6 +131,7 @@ export default function ChannelChat({
     mentions,
     target,
     showTask,
+    report,
     dm,
     blocked,
     serverId
@@ -151,6 +152,8 @@ export default function ChannelChat({
     target?: ChatTarget
     /** A task's detail opened over the page (`?task=`), from "Xem việc" on its reminder (05 S-TASK-01). */
     showTask?: (taskId: string) => void
+    /** "Báo cáo tin nhắn" (11 S-MOD-05): the servers feature opens its dialog; none in a DM (D-30). */
+    report?: (message: Message) => void
     /** A DM's chat (S-DM-03): its parts the social feature hands (D-249). */
     dm?: DmChatParts
     /** Whom one blocked (the social feature's): their messages fold, "N tin nhắn bị chặn · Hiện" (D-250). */
@@ -335,6 +338,7 @@ export default function ChannelChat({
             unpin: (message) => unpin(message.id),
             show: jump.show,
             showTask,
+            report,
             callBack,
             readLink,
             mentions,
@@ -354,6 +358,7 @@ export default function ChannelChat({
             unpin,
             jump.show,
             showTask,
+            report,
             callBack,
             readLink
         ]

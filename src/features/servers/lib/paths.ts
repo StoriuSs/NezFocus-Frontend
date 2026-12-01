@@ -43,6 +43,10 @@ export const messageLink = (serverId: string, channelId: string, messageId: stri
 export const serverSettingsPath = (serverId: string, section?: SettingsSection) =>
     `/servers/${serverId}/settings${section ? `/${section}` : ''}`
 
+/** The Reports page (04 S-SET-08) at a tab: `?tab=open` (Đang chờ) or `?tab=resolved` (Đã xử lý). */
+export const reportsPath = (serverId: string, tab: 'open' | 'resolved' = 'open') =>
+    `${serverSettingsPath(serverId, 'reports')}?tab=${tab}`
+
 /** `/servers/{id}/settings/roles/{role}`. */
 export const roleEditPath = (serverId: string, roleId: string) => `${serverSettingsPath(serverId, 'roles')}/${roleId}`
 

@@ -30,6 +30,16 @@ export const serverKeys = {
     /** The ban list of one server, any page (S-SET-04). */
     bans: (serverId: string) => [...serverKeys.all, 'bans', serverId] as const,
     banPage: (serverId: string, page: number, limit: PageSize) => [...serverKeys.bans(serverId), page, limit] as const,
+    /** Whether anyone would see a report on a message or a profile (11 S-MOD-05 `no-recipient`). */
+    reportRecipients: (about: { messageId: string } | { serverId: string; userId: string }) =>
+        [...serverKeys.all, 'report-recipients', about] as const,
+    /** The Reports page of one server (S-SET-08), both tabs: read again on `report.changed`. */
+    reports: (serverId: string) => [...serverKeys.all, 'reports', serverId] as const,
+    openReports: (serverId: string) => [...serverKeys.reports(serverId), 'open'] as const,
+    resolvedReports: (serverId: string, page: number, limit: PageSize) =>
+        [...serverKeys.reports(serverId), 'resolved', page, limit] as const,
+    /** How many targets one sees waiting, per server (R3): the chip, the Badges. */
+    reportCounts: () => [...serverKeys.all, 'report-counts'] as const,
     /** A mutation key: this tab deleting the server, which says so itself (liveServers says nothing then). */
     deleting: (serverId: string) => [...serverKeys.all, 'deleting', serverId] as const
 }

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Crown } from 'lucide-react'
+import { Crown, Flag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import '@/i18n/servers'
 import '@/i18n/social'
@@ -39,6 +39,7 @@ import { blockedOn, heldRoles, tableDate } from '../../lib/moderation'
 import { profileModeration, sharedServers, type ProfileModeration } from '../../lib/profile-card'
 import type { Server, ServerMember } from '../../types'
 import { ModerationDialogFor } from '../settings/members/ModerationDialogs'
+import { useReportDialog } from '../../report-dialog.store'
 
 /** Avatar 56 (S-CHAT-05): inline, one use, kept out of the main stylesheet. */
 const AVATAR_56 = { width: 56, height: 56 }
@@ -207,6 +208,7 @@ function Body({
                 <Actions
                     person={person}
                     name={name}
+                    bio={profile.bio}
                     relationship={relationship}
                     inServer={inServer}
                     close={close}
@@ -327,12 +329,15 @@ const MODERATION_WORDS = {
 
 /**
  * "Message" (not to someone blocked), then the DM panel's row: where we
- * stand and ⋯, with a moderator's items in a server. Message, a server's
- * link close the popover; a question or a dialog takes its place.
+ * stand and ⋯, with a moderator's items in a server, and "Báo cáo hồ sơ"
+ * there (11 S-MOD-05 `target-member`). Message, a server's link and a report
+ * close the popover (the report dialog is the AppShell's); a question or a
+ * dialog takes its place.
  */
 function Actions({
     person,
     name,
+    bio,
     relationship,
     inServer,
     close,
@@ -340,6 +345,7 @@ function Actions({
 }: {
     person: SocialPerson
     name: string
+    bio: string | null
     relationship: NonNullable<ReturnType<typeof relationshipWith>>
     inServer: { server: Server; member: ServerMember } | null
     close: () => void
@@ -359,6 +365,20 @@ function Actions({
     )
     const moves = usePersonMoves(person, name, ask)
     const items = inServer ? profileModeration(inServer.server, inServer.member, now) : []
+    const showReport = useReportDialog((state) => state.show)
+    const report = inServer
+        ? () => {
+              showReport({
+                  kind: 'profile',
+                  serverId: inServer.server.id,
+                  serverName: inServer.server.name,
+                  person: { userId: person.id, name, avatarUrl: person.avatarUrl },
+                  username: person.username,
+                  bio
+              })
+              close()
+          }
+        : null
 
     const moderate = (item: ProfileModeration) => {
         if (!inServer) return
@@ -412,6 +432,14 @@ function Actions({
                           </DropdownMenuItem>
                       ))
                     : undefined
+            }
+            report={
+                report ? (
+                    <DropdownMenuItem onSelect={report}>
+                        <Flag aria-hidden='true' />
+                        {t('reports.menuProfile')}
+                    </DropdownMenuItem>
+                ) : undefined
             }
         />
     )

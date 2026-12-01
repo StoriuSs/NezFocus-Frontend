@@ -3,9 +3,9 @@ import '@/i18n/notifications'
 import { plainMessage, type MentionWords } from '@/features/messaging'
 import type { InboxPlace, InboxPlaces, Notification } from '../types'
 import { dueDate, timeoutEnd } from './inbox-time'
-import { isCallItem, isFriendItem, isRemoval, isServerItem, isTaskItem } from './notification-kinds'
+import { isCallItem, isFriendItem, isRemoval, isReportItem, isServerItem, isTaskItem } from './notification-kinds'
 
-export { isCallItem, isFriendItem, isRemoval, isServerItem, isTaskItem }
+export { isCallItem, isFriendItem, isRemoval, isReportItem, isServerItem, isTaskItem }
 
 /** What a row says (C-29): its title, the message's words, and where it is. */
 export interface NotificationText {
@@ -169,6 +169,29 @@ function callWords(item: Notification, t: TFunction<'notifications'>): Notificat
 }
 
 /**
+ * The words of a report item (06 › Nội dung chữ): reports waiting in a
+ * server, under it the server; mine reviewed, about whose message or
+ * profile, as named when reported, under it the channel and server (a
+ * profile: the server). Never what was done, nor by whom (R6).
+ */
+function reportWords(item: Notification, { t, places }: TextSources): NotificationText {
+    const server = item.server?.name ?? ''
+    if (item.type === 'reports_pending')
+        return { title: t('row.reportsPending', { server }), content: null, source: server || null, place: null }
+    const name = item.report?.personName ?? t('row.deletedAccount')
+    const profile = item.report?.target === 'profile'
+    const place = !profile && item.serverId && item.channelId ? places.placeOf(item.serverId, item.channelId) : null
+    return {
+        title: t(profile ? 'row.reportReviewedProfile' : 'row.reportReviewedMessage', { name }),
+        content: null,
+        source: place
+            ? t(place.icon ? 'row.roomSource' : 'row.source', { channel: place.channelName, server: place.serverName })
+            : server || null,
+        place: place ?? null
+    }
+}
+
+/**
  * A mention's browser notification (06 S-NOTI-02 › `samples`): "Lan nhắc tới
  * bạn trong #hoi-dap" (a room's chat by its name, no "#"; a wide mention
  * says what it reached, as its row does), the message's words. Without the
@@ -194,13 +217,14 @@ export function mentionNoticeText(item: Notification, sources: TextSources): { t
 
 /**
  * The words of an item (06 › Nội dung chữ): a mention, a reply, a task item,
- * a server item, a friend item, a missed call; `accepted`, a request accepted in this
+ * a server item, a friend item, a missed call, a report item; `accepted`, a request accepted in this
  * opening of the inbox (D-248).
  */
 export function notificationText(item: Notification, sources: TextSources, accepted = false): NotificationText {
     const { t, places } = sources
     if (isFriendItem(item)) return friendWords(item, t, accepted)
     if (isCallItem(item)) return callWords(item, t)
+    if (isReportItem(item)) return reportWords(item, sources)
     if (isServerItem(item))
         return {
             ...serverWords(item, sources),

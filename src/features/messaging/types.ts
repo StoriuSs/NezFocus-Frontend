@@ -253,6 +253,8 @@ export interface MessageHandlers {
     show: (messageId: string) => void
     /** A task's detail opened over the page, from its due-date reminder (05 S-TASK-01); none where no task opens. */
     showTask?: (taskId: string) => void
+    /** "Báo cáo tin nhắn" (11 S-MOD-05): a server's channel or room chat hands it; none in a DM (D-30). */
+    report?: (message: Message) => void
     /** "Gọi lại" on a DM's call message (C-10 `system`, D-255): the same kind of call; none where no call may start. */
     callBack?: (video: boolean) => void
     /** How a link in a message shows: null for another site. */

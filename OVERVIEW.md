@@ -229,7 +229,7 @@ src/
 ├── config/         # Settings, validated with zod
 ├── features/       # ← most new code goes here
 │   ├── auth/       # Session store, the auth pages, Google, route and role guards
-│   ├── servers/    # Servers, channels, invites, server settings, the profile popover's body (S-CHAT-05, D-253): api/ · components/ · hooks/ · lib/ · pages/ · routes.tsx
+│   ├── servers/    # Servers, channels, invites, server settings, the profile popover's body (S-CHAT-05, D-253), reports (the report dialog S-MOD-05 the AppShell draws, the Reports page S-SET-08, how many wait, D-265): api/ · components/ · hooks/ · lib/ · pages/ · routes.tsx
 │   ├── realtime/   # The tab's socket, its connection Banner, signals (typing, presence): api/ · hooks/ · lib/ · realtime.store.ts
 │   ├── messaging/  # A text channel's chat (mentions included) and its pins, and a voice room's chat (no pins), lazy; how far the reader has read (unread, mentions, marking read): api/ · components/ · hooks/ · lib/ · types.ts
 │   ├── tasks/      # A text channel's Task Board (S-TASK-01), its form (S-TASK-03), a task's detail (S-TASK-02, `?task=` on any page) and the To-do page `/tasks` (S-TASK-04, D-197), lazy, with its own stylesheet (D-193): api/ · components/ · hooks/ · lib/ · held-tasks.store.ts · types.ts
